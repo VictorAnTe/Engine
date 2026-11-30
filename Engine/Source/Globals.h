@@ -16,6 +16,8 @@
 #include <wrl.h>
 #include <d3d12.h>
 #include "d3dx12.h"
+// We import the D3D12 extension to use IDXGIFactory6 and IDXGIAdapter4
+#include <dxgi1_6.h>
 
 #include "SimpleMath.h"
 

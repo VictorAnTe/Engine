@@ -4,6 +4,7 @@
 
 class ModuleD3D12 : public Module
 {
+// Public methods
 public:
     ModuleD3D12() = default;
     ~ModuleD3D12() override = default;
@@ -11,6 +12,13 @@ public:
     bool init() override;
     bool cleanUp() override;
 
+// Private methods
 private:
-    // For future variables and functions
+    bool createFactory();
+    bool createAdapter();
+
+// Private variables
+private:
+    ComPtr<IDXGIFactory6> factory;
+    ComPtr<IDXGIAdapter4> adapter;
 };
