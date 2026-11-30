@@ -84,5 +84,19 @@ void ModuleD3D12::setupInfoQueue()
 
 bool ModuleD3D12::cleanUp()
 {
+    // Release D3D12/DXGI objects explicitly, in reverse order of creation.
+    // 
+    // ComPtr would release them automatically on destruction, but doing it here
+    // makes the order deterministic and independent of when the module is
+    // deleted.
+    // 
+    // It also guarantees everything is freed before ReportLiveObjects
+    // runs, and gives us a single place to add future objects that must be released
+    // before the device.
+
+    device.Reset();
+    adapter.Reset();
+    factory.Reset();
+
     return true;
 }
