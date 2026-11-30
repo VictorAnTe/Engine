@@ -26,6 +26,10 @@ bool ModuleD3D12::init()
         return false;
     }
 
+#if defined(_DEBUG)
+    setupInfoQueue();
+#endif
+
     return true;
 }
 
@@ -64,6 +68,19 @@ bool ModuleD3D12::createDevice()
 
     return true;
 }
+
+#if defined(_DEBUG)
+void ModuleD3D12::setupInfoQueue()
+{
+    ComPtr<ID3D12InfoQueue> infoQueue;
+    if (SUCCEEDED(device.As(&infoQueue)))
+    {
+        infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+        infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
+        infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
+    }
+}
+#endif
 
 bool ModuleD3D12::cleanUp()
 {

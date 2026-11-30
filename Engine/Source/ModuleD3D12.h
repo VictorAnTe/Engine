@@ -17,6 +17,7 @@ private:
     bool createFactory();
     bool createAdapter();
     bool createDevice();
+    void setupInfoQueue();
 
 // Private variables
 private:
