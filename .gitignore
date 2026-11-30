@@ -1,15 +1,17 @@
 # --- Visual Studio ---
+.vs/
+ipch/
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
-.vs/
-ipch/
+*.VC.db
+*.VC.opendb
+*.sdf
 
-# --- Compilación y Binarios (CMake / MSBuild) ---
+# --- Compilación y binarios (MSBuild) ---
 build/
 bin/
-Bin/
 out/
 x64/
 Win32/
@@ -24,19 +26,21 @@ Release/
 *.idb
 *.aps
 *.pch
+*.log
+*.tlog
+*.recipe
+
+# --- Capturas de depuración gráfica ---
+*.rdc
+*.wpix
 
 # --- Sistema operativo y temporales ---
-# Windows
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
-
-# macOS
 .DS_Store
 .AppleDouble
 .LSOverride
-
-# Linux
 *~
-.swp
-.swo
+*.swp
+*.swo
