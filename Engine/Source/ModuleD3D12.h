@@ -16,9 +16,11 @@ public:
 private:
     bool createFactory();
     bool createAdapter();
+    bool createDevice();
 
 // Private variables
 private:
     ComPtr<IDXGIFactory6> factory;
     ComPtr<IDXGIAdapter4> adapter;
+    ComPtr<ID3D12Device5> device;
 };

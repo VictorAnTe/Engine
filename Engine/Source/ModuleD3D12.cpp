@@ -21,6 +21,11 @@ bool ModuleD3D12::init()
 		return false;
 	}
 
+    if (!createDevice())
+    {
+        return false;
+    }
+
     return true;
 }
 
@@ -43,6 +48,16 @@ bool ModuleD3D12::createFactory()
 bool ModuleD3D12::createAdapter()
 {
     if (FAILED(factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool ModuleD3D12::createDevice()
+{
+    if (FAILED(D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device))))
     {
         return false;
     }
