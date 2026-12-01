@@ -22,6 +22,7 @@ private:
     bool createCommandQueue();
     bool createCommandAllocator();
     bool createCommandList();
+    bool createSwapChain();
 
     void getWindowSize(unsigned& width, unsigned& height);
 
@@ -36,4 +37,5 @@ private:
     ComPtr<ID3D12CommandQueue> commandQueue;
     ComPtr<ID3D12CommandAllocator> commandAllocator;
     ComPtr<ID3D12GraphicsCommandList> commandList;
+    ComPtr<IDXGISwapChain3> swapChain;
 };

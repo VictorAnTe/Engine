@@ -41,6 +41,11 @@ bool ModuleD3D12::init()
         return false;
     }
 
+    if (!createSwapChain())
+    {
+        return false;
+    }
+
 #if defined(_DEBUG)
     setupInfoQueue();
 #endif
@@ -119,6 +124,38 @@ bool ModuleD3D12::createCommandList()
     return true;
 }
 
+bool ModuleD3D12::createSwapChain()
+{
+    unsigned windowWidth, windowHeight;
+    getWindowSize(windowWidth, windowHeight);
+
+    DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
+    swapChainDesc.Width = windowWidth;
+    swapChainDesc.Height = windowHeight;
+    swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    swapChainDesc.Stereo = FALSE;
+    swapChainDesc.SampleDesc = { 1, 0 };
+    swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    swapChainDesc.BufferCount = FRAMES_IN_FLIGHT;
+    swapChainDesc.Scaling = DXGI_SCALING_STRETCH;
+    swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
+    swapChainDesc.Flags = 0;
+
+    ComPtr<IDXGISwapChain1> swapChain1;
+    if (FAILED(factory->CreateSwapChainForHwnd(commandQueue.Get(), hWnd, &swapChainDesc, nullptr, nullptr, &swapChain1)))
+    {
+        return false;
+    }
+
+    if (FAILED(swapChain1.As(&swapChain)))
+    {
+        return false;
+    }
+
+    return true;
+}
+
 void ModuleD3D12::getWindowSize(unsigned& width, unsigned& height)
 {
     RECT clientRect;
@@ -153,6 +190,7 @@ bool ModuleD3D12::cleanUp()
     // runs, and gives us a single place to add future objects that must be released
     // before the device.
 
+    swapChain.Reset();
     commandList.Reset();
     commandAllocator.Reset();
     commandQueue.Reset();
