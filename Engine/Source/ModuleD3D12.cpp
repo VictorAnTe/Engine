@@ -31,6 +31,11 @@ bool ModuleD3D12::init()
         return false;
     }
 
+    if (!createCommandAllocator())
+    {
+        return false;
+    }
+
 #if defined(_DEBUG)
     setupInfoQueue();
 #endif
@@ -89,6 +94,16 @@ bool ModuleD3D12::createCommandQueue()
     return true;
 }
 
+bool ModuleD3D12::createCommandAllocator()
+{
+    if (FAILED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
 #if defined(_DEBUG)
 void ModuleD3D12::setupInfoQueue()
 {
@@ -114,6 +129,7 @@ bool ModuleD3D12::cleanUp()
     // runs, and gives us a single place to add future objects that must be released
     // before the device.
 
+    commandAllocator.Reset();
     commandQueue.Reset();
 
     device.Reset();

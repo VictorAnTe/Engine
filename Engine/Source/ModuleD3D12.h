@@ -20,6 +20,7 @@ private:
     void setupInfoQueue();
 
     bool createCommandQueue();
+    bool createCommandAllocator();
 
 // Private variables
 private:
@@ -28,4 +29,5 @@ private:
     ComPtr<ID3D12Device5> device;
 
     ComPtr<ID3D12CommandQueue> commandQueue;
+    ComPtr<ID3D12CommandAllocator> commandAllocator;
 };
