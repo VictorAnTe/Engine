@@ -21,6 +21,7 @@ private:
 
     bool createCommandQueue();
     bool createCommandAllocator();
+    bool createCommandList();
 
 // Private variables
 private:
@@ -30,4 +31,5 @@ private:
 
     ComPtr<ID3D12CommandQueue> commandQueue;
     ComPtr<ID3D12CommandAllocator> commandAllocator;
+    ComPtr<ID3D12GraphicsCommandList> commandList;
 };
