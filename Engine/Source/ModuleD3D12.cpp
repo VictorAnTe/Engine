@@ -26,6 +26,11 @@ bool ModuleD3D12::init()
         return false;
     }
 
+    if (!createCommandQueue())
+    {
+        return false;
+    }
+
 #if defined(_DEBUG)
     setupInfoQueue();
 #endif
@@ -69,6 +74,21 @@ bool ModuleD3D12::createDevice()
     return true;
 }
 
+bool ModuleD3D12::createCommandQueue()
+{
+    D3D12_COMMAND_QUEUE_DESC desc = {};
+    desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+    desc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
+    desc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+
+    if (FAILED(device->CreateCommandQueue(&desc, IID_PPV_ARGS(&commandQueue))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
 #if defined(_DEBUG)
 void ModuleD3D12::setupInfoQueue()
 {
@@ -93,6 +113,8 @@ bool ModuleD3D12::cleanUp()
     // It also guarantees everything is freed before ReportLiveObjects
     // runs, and gives us a single place to add future objects that must be released
     // before the device.
+
+    commandQueue.Reset();
 
     device.Reset();
     adapter.Reset();
