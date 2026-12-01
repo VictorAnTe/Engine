@@ -6,7 +6,7 @@ class ModuleD3D12 : public Module
 {
 // Public methods
 public:
-    ModuleD3D12() = default;
+    ModuleD3D12(HWND hWnd) : hWnd(hWnd) {}
     ~ModuleD3D12() override = default;
 
     bool init() override;
@@ -25,6 +25,8 @@ private:
 
 // Private variables
 private:
+    HWND hWnd = nullptr;
+
     ComPtr<IDXGIFactory6> factory;
     ComPtr<IDXGIAdapter4> adapter;
     ComPtr<ID3D12Device5> device;
