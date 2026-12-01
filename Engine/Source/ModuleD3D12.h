@@ -23,6 +23,8 @@ private:
     bool createCommandAllocator();
     bool createCommandList();
 
+    void getWindowSize(unsigned& width, unsigned& height);
+
 // Private variables
 private:
     HWND hWnd = nullptr;

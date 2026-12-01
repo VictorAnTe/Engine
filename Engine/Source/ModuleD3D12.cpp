@@ -119,6 +119,15 @@ bool ModuleD3D12::createCommandList()
     return true;
 }
 
+void ModuleD3D12::getWindowSize(unsigned& width, unsigned& height)
+{
+    RECT clientRect;
+    GetClientRect(hWnd, &clientRect);
+
+    width = unsigned(clientRect.right - clientRect.left);
+    height = unsigned(clientRect.bottom - clientRect.top);
+}
+
 #if defined(_DEBUG)
 void ModuleD3D12::setupInfoQueue()
 {
