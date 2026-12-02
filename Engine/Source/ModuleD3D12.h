@@ -12,6 +12,9 @@ public:
     bool init() override;
     bool cleanUp() override;
 
+    void preRender() override;
+    void postRender() override;
+
 // Private methods
 private:
     bool createFactory();
@@ -46,5 +49,5 @@ private:
 
     ComPtr<ID3D12Fence> fence;
     HANDLE event = nullptr;
-    unsigned frameCounter = 0;
+    UINT64 frameCounter = 0;
 };

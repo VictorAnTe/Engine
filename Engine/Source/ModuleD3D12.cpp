@@ -243,6 +243,23 @@ void ModuleD3D12::setupInfoQueue()
 }
 #endif
 
+void ModuleD3D12::preRender()
+{
+    if (frameCounter != 0)
+    {
+        fence->SetEventOnCompletion(frameCounter, event);
+        WaitForSingleObject(event, INFINITE);
+    }
+
+    commandAllocator->Reset();
+}
+
+void ModuleD3D12::postRender()
+{
+    ++frameCounter;
+    commandQueue->Signal(fence.Get(), frameCounter);
+}
+
 bool ModuleD3D12::cleanUp()
 {
     // Release D3D12/DXGI objects explicitly, in reverse order of creation.
