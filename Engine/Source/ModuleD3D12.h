@@ -16,8 +16,10 @@ public:
     void postRender() override;
 
     void resize(unsigned width, unsigned height) override;
+    void waitForGPU();
 
 	// Public getters
+    ID3D12Device5* getDevice() const { return device.Get(); }
     ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
     ID3D12CommandAllocator* getCommandAllocator() const { return commandAllocators[currentIndex].Get(); }
     ID3D12CommandQueue* getCommandQueue() const { return commandQueue.Get(); }
@@ -41,7 +43,6 @@ private:
     bool createRenderTargetViews();
     bool createFence();
     void waitForFence(UINT64 value);
-    void waitForGPU();
 
     void getWindowSize(unsigned& width, unsigned& height);
 
