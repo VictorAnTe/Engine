@@ -2,12 +2,23 @@
 #include "Application.h"
 #include "ModuleInput.h"
 #include "ModuleD3D12.h"
+#include "ModuleExercise1.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     modules.push_back(new ModuleInput((HWND)hWnd));
-    modules.push_back(new ModuleD3D12((HWND)hWnd));
+
+    ModuleD3D12* d3d12 = new ModuleD3D12((HWND)hWnd);
+    modules.push_back(d3d12);
+
+    for (int i = 0; i < argc; ++i)
+    {
+        if (wcscmp(argv[i], L"Exercise1") == 0)
+        {
+            modules.push_back(new ModuleExercise1(d3d12));
+        }
+    }
 }
 
 Application::~Application()
