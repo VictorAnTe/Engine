@@ -15,6 +15,8 @@ public:
     void preRender() override;
     void postRender() override;
 
+    void resize(unsigned width, unsigned height) override;
+
 	// Public getters
     ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
     ID3D12CommandAllocator* getCommandAllocator() const { return commandAllocators[currentIndex].Get(); }
@@ -39,6 +41,7 @@ private:
     bool createRenderTargetViews();
     bool createFence();
     void waitForFence(UINT64 value);
+    void waitForGPU();
 
     void getWindowSize(unsigned& width, unsigned& height);
 

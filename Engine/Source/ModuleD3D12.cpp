@@ -265,6 +265,34 @@ void ModuleD3D12::waitForFence(UINT64 value)
     WaitForSingleObject(event, INFINITE);
 }
 
+void ModuleD3D12::resize(unsigned width, unsigned height)
+{
+    if (width == 0 || height == 0)
+    {
+        return;
+    }
+
+    waitForGPU();
+
+    for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
+    {
+        backBuffers[i].Reset();
+    }
+
+    if (FAILED(swapChain->ResizeBuffers(FRAMES_IN_FLIGHT, width, height, DXGI_FORMAT_UNKNOWN, 0)))
+    {
+        return;
+    }
+
+    createRenderTargetViews();
+}
+
+void ModuleD3D12::waitForGPU()
+{
+    commandQueue->Signal(fence.Get(), ++fenceValue);
+    waitForFence(fenceValue);
+}
+
 ID3D12Resource* ModuleD3D12::getCurrentBackBuffer() const
 {
     return backBuffers[swapChain->GetCurrentBackBufferIndex()].Get();
