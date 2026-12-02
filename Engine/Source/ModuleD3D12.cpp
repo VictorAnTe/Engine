@@ -51,6 +51,11 @@ bool ModuleD3D12::init()
         return false;
     }
 
+    if (!createRenderTargetViews())
+    {
+        return false;
+    }
+
 #if defined(_DEBUG)
     setupInfoQueue();
 #endif
@@ -176,6 +181,25 @@ bool ModuleD3D12::createRTVDescriptorHeap()
     return true;
 }
 
+bool ModuleD3D12::createRenderTargetViews()
+{
+    UINT descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
+
+    for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
+    {
+        if (FAILED(swapChain->GetBuffer(i, IID_PPV_ARGS(&backBuffers[i]))))
+        {
+            return false;
+        }
+
+        device->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtvHandle);
+        rtvHandle.Offset(1, descriptorSize);
+    }
+
+    return true;
+}
+
 void ModuleD3D12::getWindowSize(unsigned& width, unsigned& height)
 {
     RECT clientRect;
@@ -209,6 +233,11 @@ bool ModuleD3D12::cleanUp()
     // It also guarantees everything is freed before ReportLiveObjects
     // runs, and gives us a single place to add future objects that must be released
     // before the device.
+
+    for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
+    {
+        backBuffers[i].Reset();
+    }
 
     rtvDescriptorHeap.Reset();
     swapChain.Reset();

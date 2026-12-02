@@ -24,6 +24,7 @@ private:
     bool createCommandList();
     bool createSwapChain();
     bool createRTVDescriptorHeap();
+    bool createRenderTargetViews();
 
     void getWindowSize(unsigned& width, unsigned& height);
 
@@ -40,4 +41,5 @@ private:
     ComPtr<ID3D12GraphicsCommandList> commandList;
     ComPtr<IDXGISwapChain3> swapChain;
     ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
+    ComPtr<ID3D12Resource> backBuffers[FRAMES_IN_FLIGHT];
 };
