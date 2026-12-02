@@ -24,6 +24,10 @@ public:
 	{
 	}
 
+	virtual void resize(unsigned width, unsigned height)
+	{
+	}
+
     virtual void preRender()
     {
     }

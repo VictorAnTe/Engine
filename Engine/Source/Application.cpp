@@ -73,6 +73,12 @@ void Application::update()
     }
 }
 
+void Application::resize(unsigned width, unsigned height)
+{
+    for (auto it = modules.begin(); it != modules.end(); ++it)
+        (*it)->resize(width, height);
+}
+
 bool Application::cleanUp()
 {
 	bool ret = true;
