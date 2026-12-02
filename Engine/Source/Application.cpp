@@ -3,6 +3,7 @@
 #include "ModuleInput.h"
 #include "ModuleD3D12.h"
 #include "ModuleExercise1.h"
+#include "ModuleResources.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -11,6 +12,9 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     ModuleD3D12* d3d12 = new ModuleD3D12((HWND)hWnd);
     modules.push_back(d3d12);
+
+    ModuleResources* resources = new ModuleResources(d3d12);
+    modules.push_back(resources);
 
     for (int i = 0; i < argc; ++i)
     {
