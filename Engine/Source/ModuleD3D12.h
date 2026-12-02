@@ -25,6 +25,7 @@ private:
     bool createSwapChain();
     bool createRTVDescriptorHeap();
     bool createRenderTargetViews();
+    bool createFence();
 
     void getWindowSize(unsigned& width, unsigned& height);
 
@@ -42,4 +43,8 @@ private:
     ComPtr<IDXGISwapChain3> swapChain;
     ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
     ComPtr<ID3D12Resource> backBuffers[FRAMES_IN_FLIGHT];
+
+    ComPtr<ID3D12Fence> fence;
+    HANDLE event = nullptr;
+    unsigned frameCounter = 0;
 };

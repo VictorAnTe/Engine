@@ -56,6 +56,11 @@ bool ModuleD3D12::init()
         return false;
     }
 
+    if (!createFence())
+    {
+        return false;
+    }
+
 #if defined(_DEBUG)
     setupInfoQueue();
 #endif
@@ -200,6 +205,22 @@ bool ModuleD3D12::createRenderTargetViews()
     return true;
 }
 
+bool ModuleD3D12::createFence()
+{
+    if (FAILED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence))))
+    {
+        return false;
+    }
+
+    event = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+    if (event == nullptr)
+    {
+        return false;
+    }
+
+    return true;
+}
+
 void ModuleD3D12::getWindowSize(unsigned& width, unsigned& height)
 {
     RECT clientRect;
@@ -233,6 +254,14 @@ bool ModuleD3D12::cleanUp()
     // It also guarantees everything is freed before ReportLiveObjects
     // runs, and gives us a single place to add future objects that must be released
     // before the device.
+
+    if (event != nullptr)
+    {
+        CloseHandle(event);
+        event = nullptr;
+    }
+
+    fence.Reset();
 
     for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
     {
