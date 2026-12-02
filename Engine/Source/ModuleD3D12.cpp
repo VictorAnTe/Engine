@@ -121,9 +121,12 @@ bool ModuleD3D12::createCommandQueue()
 
 bool ModuleD3D12::createCommandAllocator()
 {
-    if (FAILED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator))))
+    for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
     {
-        return false;
+        if (FAILED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocators[i]))))
+        {
+            return false;
+        }
     }
 
     return true;
@@ -245,19 +248,21 @@ void ModuleD3D12::setupInfoQueue()
 
 void ModuleD3D12::preRender()
 {
-    if (frameCounter != 0)
-    {
-        fence->SetEventOnCompletion(frameCounter, event);
-        WaitForSingleObject(event, INFINITE);
-    }
-
-    commandAllocator->Reset();
+    currentIndex = swapChain->GetCurrentBackBufferIndex();
+    waitForFence(fenceValues[currentIndex]);
+    commandAllocators[currentIndex]->Reset();
 }
 
 void ModuleD3D12::postRender()
 {
-    ++frameCounter;
-    commandQueue->Signal(fence.Get(), frameCounter);
+    commandQueue->Signal(fence.Get(), ++fenceValue);
+    fenceValues[currentIndex] = fenceValue;
+}
+
+void ModuleD3D12::waitForFence(UINT64 value)
+{
+    fence->SetEventOnCompletion(value, event);
+    WaitForSingleObject(event, INFINITE);
 }
 
 ID3D12Resource* ModuleD3D12::getCurrentBackBuffer() const
@@ -300,7 +305,10 @@ bool ModuleD3D12::cleanUp()
     rtvDescriptorHeap.Reset();
     swapChain.Reset();
     commandList.Reset();
-    commandAllocator.Reset();
+    for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
+    {
+        commandAllocators[i].Reset();
+    }
     commandQueue.Reset();
 
     device.Reset();

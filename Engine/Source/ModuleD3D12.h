@@ -17,7 +17,7 @@ public:
 
 	// Public getters
     ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
-    ID3D12CommandAllocator* getCommandAllocator() const { return commandAllocator.Get(); }
+    ID3D12CommandAllocator* getCommandAllocator() const { return commandAllocators[currentIndex].Get(); }
     ID3D12CommandQueue* getCommandQueue() const { return commandQueue.Get(); }
     IDXGISwapChain3* getSwapChain() const { return swapChain.Get(); }
 
@@ -38,6 +38,7 @@ private:
     bool createRTVDescriptorHeap();
     bool createRenderTargetViews();
     bool createFence();
+    void waitForFence(UINT64 value);
 
     void getWindowSize(unsigned& width, unsigned& height);
 
@@ -50,7 +51,7 @@ private:
     ComPtr<ID3D12Device5> device;
 
     ComPtr<ID3D12CommandQueue> commandQueue;
-    ComPtr<ID3D12CommandAllocator> commandAllocator;
+    ComPtr<ID3D12CommandAllocator> commandAllocators[FRAMES_IN_FLIGHT];
     ComPtr<ID3D12GraphicsCommandList> commandList;
     ComPtr<IDXGISwapChain3> swapChain;
     ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
@@ -58,5 +59,7 @@ private:
 
     ComPtr<ID3D12Fence> fence;
     HANDLE event = nullptr;
-    UINT64 frameCounter = 0;
+    UINT64 fenceValue = 0;
+    UINT64 fenceValues[FRAMES_IN_FLIGHT] = {};
+    unsigned currentIndex = 0;
 };
