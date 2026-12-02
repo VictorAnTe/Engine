@@ -46,6 +46,11 @@ bool ModuleD3D12::init()
         return false;
     }
 
+    if (!createRTVDescriptorHeap())
+    {
+        return false;
+    }
+
 #if defined(_DEBUG)
     setupInfoQueue();
 #endif
@@ -156,6 +161,21 @@ bool ModuleD3D12::createSwapChain()
     return true;
 }
 
+bool ModuleD3D12::createRTVDescriptorHeap()
+{
+    D3D12_DESCRIPTOR_HEAP_DESC desc = {};
+    desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+    desc.NumDescriptors = FRAMES_IN_FLIGHT;
+    desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+
+    if (FAILED(device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&rtvDescriptorHeap))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
 void ModuleD3D12::getWindowSize(unsigned& width, unsigned& height)
 {
     RECT clientRect;
@@ -190,6 +210,7 @@ bool ModuleD3D12::cleanUp()
     // runs, and gives us a single place to add future objects that must be released
     // before the device.
 
+    rtvDescriptorHeap.Reset();
     swapChain.Reset();
     commandList.Reset();
     commandAllocator.Reset();
