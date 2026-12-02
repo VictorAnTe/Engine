@@ -317,6 +317,11 @@ bool ModuleD3D12::cleanUp()
     // runs, and gives us a single place to add future objects that must be released
     // before the device.
 
+    if (commandQueue && fence && event)
+    {
+        waitForGPU();
+    }
+
     if (event != nullptr)
     {
         CloseHandle(event);
