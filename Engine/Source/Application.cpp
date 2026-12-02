@@ -4,6 +4,7 @@
 #include "ModuleD3D12.h"
 #include "ModuleExercise1.h"
 #include "ModuleResources.h"
+#include "ModuleExercise2.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -21,6 +22,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
         if (wcscmp(argv[i], L"Exercise1") == 0)
         {
             modules.push_back(new ModuleExercise1(d3d12));
+        }
+        if (wcscmp(argv[i], L"Exercise2") == 0)
+        {
+            modules.push_back(new ModuleExercise2(resources));
         }
     }
 }
