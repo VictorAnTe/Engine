@@ -15,6 +15,15 @@ public:
     void preRender() override;
     void postRender() override;
 
+	// Public getters
+    ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
+    ID3D12CommandAllocator* getCommandAllocator() const { return commandAllocator.Get(); }
+    ID3D12CommandQueue* getCommandQueue() const { return commandQueue.Get(); }
+    IDXGISwapChain3* getSwapChain() const { return swapChain.Get(); }
+
+    ID3D12Resource* getCurrentBackBuffer() const;
+    D3D12_CPU_DESCRIPTOR_HANDLE getCurrentRTVHandle() const;
+
 // Private methods
 private:
     bool createFactory();

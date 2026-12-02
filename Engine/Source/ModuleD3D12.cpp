@@ -260,6 +260,18 @@ void ModuleD3D12::postRender()
     commandQueue->Signal(fence.Get(), frameCounter);
 }
 
+ID3D12Resource* ModuleD3D12::getCurrentBackBuffer() const
+{
+    return backBuffers[swapChain->GetCurrentBackBufferIndex()].Get();
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE ModuleD3D12::getCurrentRTVHandle() const
+{
+    UINT descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+
+    return CD3DX12_CPU_DESCRIPTOR_HANDLE(rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(), swapChain->GetCurrentBackBufferIndex(), descriptorSize);
+}
+
 bool ModuleD3D12::cleanUp()
 {
     // Release D3D12/DXGI objects explicitly, in reverse order of creation.
