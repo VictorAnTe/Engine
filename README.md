@@ -50,3 +50,27 @@ Without the argument the engine starts as in Exercise 0 and nothing is drawn.
 - **`ResizeBuffers` instead of recreating the swap chain.** On `WM_SIZE` the GPU is awaited, the back buffer references are released, the buffers are resized and the RTVs are rewritten in the same heap slots. Zero-sized requests are ignored.
 - **`waitForGPU()` at the start of `cleanUp()`**, so nothing is released while the GPU may still be using it. It is guarded in case `init()` failed halfway.
 - **`HRESULT` is checked when creating objects**, as in Exercise 0. It is **not** checked in the per-frame functions (`preRender`, `postRender`, `resize`, `waitForFence`), because `Module`'s virtual methods return `void` and there is no way to report the error. The debug layer catches these failures during development.
+
+
+## Exercise 2 goal: resource creation (buffers)
+
+Create the GPU buffers that will later hold mesh data. Specifically:
+
+- Create a module (`ModuleResources`) with helpers to create **UPLOAD** and **DEFAULT** buffers.
+- Fill a DEFAULT buffer through a **staging buffer** and a `CopyResource` command.
+- Create a **vertex buffer** and an **index buffer** for a quad as a test.
+
+### How to run
+
+1. Use the same **Working Directory** as in Exercise 1.
+2. Set `Exercise2` as **Command Arguments** (or `Exercise1 Exercise2` to run both).
+
+Nothing is drawn yet. Success means no debug layer errors or warnings and no live objects reported on exit.
+
+### Design decisions
+
+- **`ModuleResources` is registered right after `ModuleD3D12`**, so its `cleanUp()` runs before the device is released. `ModuleExercise2` is registered after it for the same reason.
+- **`CreateCommittedResource`** is used for every buffer, as the simplest method. `CreatePlacedResource` is left for a later optimization.
+- **`createUploadBuffer` uses `GENERIC_READ` as the initial state**, not `COMMON` as slide 14 says, because resources in an UPLOAD heap must be created in that state (slide 19 does the same).
+- **`createDefaultBuffer` creates the final buffer in `COPY_DEST`**, fills a temporary UPLOAD staging buffer, records a `CopyResource` and **waits for the GPU before returning**, so the staging buffer is not destroyed while the GPU is still reading it.
+- **`ModuleResources` has its own command allocator and command list**, since the ones in `ModuleD3D12` are tied to the per-frame cycle.
