@@ -20,3 +20,33 @@ Leave the engine with a DirectX 12 foundation ready for rendering in later exerc
 - **High-performance adapter preference.** `EnumAdapterByGpuPreference` with `DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE` returns the adapter Windows ranks highest.
 - **Explicit release in `cleanUp()`**, in reverse creation order (`device`, `adapter`, `factory`). `ComPtr` would do it automatically, but this makes the order deterministic, guarantees everything is freed before `ReportLiveObjects`.
 - **`ReportLiveObjects` after `delete app`.** Only then is the report reliable, since the modules and their `ComPtr`s have already been destroyed. The `ComPtr<IDXGIDebug>` is local to `wWinMain` and not owned by any module.
+
+## Exercise 1 goal: command execution and clearing the screen
+
+Record and execute a first GPU command to clear the window to red. Specifically:
+
+- Create the **command objects**: command queue, command allocators and command list.
+- Create a **swap chain** with its back buffers and an **RTV descriptor heap** with one render target view per back buffer.
+- Synchronize CPU and GPU with a **fence**.
+- Record and submit the frame: transition the back buffer, `ClearRenderTargetView`, transition back, execute and present.
+- Handle **window resize** and wait for the GPU on **shutdown**.
+
+### How to run
+
+1. Set the **Working Directory** to the `Game` folder (*Project → Properties → Configuration Properties → Debugging*).
+2. Set `Exercise1` as **Command Arguments**.
+
+Without the argument the engine starts as in Exercise 0 and nothing is drawn.
+
+### Design decisions
+
+- **The exercise lives in its own module (`ModuleExercise1`)**, activated by command-line argument in `Application`. `ModuleD3D12` stays as infrastructure and exposes what the exercise needs through getters, so later exercises can add their own module without touching this one.
+- **The window handle is passed to `ModuleD3D12` through its constructor**, as `ModuleInput` already does, since `Module::init()` takes no parameters.
+- **`CreateCommandList1`** is used instead of `CreateCommandList`, as recommended in the slides: the list is born closed and the allocator is attached later with `Reset`.
+- **Three back buffers (`FRAMES_IN_FLIGHT`)**, used consistently by the swap chain, the RTV heap, the allocators and the fence values.
+- **One command allocator and one fence value per back buffer.** The CPU only waits if the GPU is still using the buffer it wants to reuse.
+- **`postRender` stores the fence value using the index saved in `preRender`**, not a new call to `GetCurrentBackBufferIndex()`. After `Present` that index already points to the next buffer, so the fence value would be associated with the wrong buffer.
+- **The command list is reset before the first barrier**, because the barrier is itself a recorded command.
+- **`ResizeBuffers` instead of recreating the swap chain.** On `WM_SIZE` the GPU is awaited, the back buffer references are released, the buffers are resized and the RTVs are rewritten in the same heap slots. Zero-sized requests are ignored.
+- **`waitForGPU()` at the start of `cleanUp()`**, so nothing is released while the GPU may still be using it. It is guarded in case `init()` failed halfway.
+- **`HRESULT` is checked when creating objects**, as in Exercise 0. It is **not** checked in the per-frame functions (`preRender`, `postRender`, `resize`, `waitForFence`), because `Module`'s virtual methods return `void` and there is no way to report the error. The debug layer catches these failures during development.
