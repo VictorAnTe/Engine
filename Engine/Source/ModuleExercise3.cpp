@@ -2,6 +2,7 @@
 #include "ModuleExercise3.h"
 #include "ModuleResources.h"
 #include "ModuleD3D12.h"
+#include "ReadData.h"
 
 struct Vertex
 {
@@ -16,6 +17,11 @@ bool ModuleExercise3::init()
     }
 
     if (!createRootSignature())
+    {
+        return false;
+    }
+
+    if (!createPipelineState())
     {
         return false;
     }
@@ -57,6 +63,37 @@ bool ModuleExercise3::createRootSignature()
     }
 
     if (FAILED(d3d12->getDevice()->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool ModuleExercise3::createPipelineState()
+{
+    auto dataVS = DX::ReadData(L"Exercise3VS.cso");
+    auto dataPS = DX::ReadData(L"Exercise3PS.cso");
+
+    D3D12_INPUT_ELEMENT_DESC inputLayout[] =
+    {
+        { "MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+    };
+
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
+    psoDesc.pRootSignature = rootSignature.Get();
+    psoDesc.VS = { dataVS.data(), dataVS.size() };
+    psoDesc.PS = { dataPS.data(), dataPS.size() };
+    psoDesc.InputLayout = { inputLayout, _countof(inputLayout) };
+    psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+    psoDesc.NumRenderTargets = 1;
+    psoDesc.SampleDesc = { 1, 0 };
+    psoDesc.SampleMask = 0xffffffff;
+    psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+    psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+
+    if (FAILED(d3d12->getDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pipelineState))))
     {
         return false;
     }
