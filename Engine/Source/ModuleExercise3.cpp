@@ -27,6 +27,14 @@ bool ModuleExercise3::createVertexBuffer()
     };
 
     vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices));
+    if (!vertexBuffer)
+    {
+        return false;
+    }
 
-    return vertexBuffer != nullptr;
+    vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
+    vertexBufferView.SizeInBytes = sizeof(vertices);
+    vertexBufferView.StrideInBytes = sizeof(Vertex);
+
+    return true;
 }
