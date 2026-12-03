@@ -12,8 +12,16 @@ public:
     ModuleExercise3(ModuleD3D12* d3d12, ModuleResources* resources) : d3d12(d3d12), resources(resources) {}
     ~ModuleExercise3() override = default;
 
+    bool init() override;
+
+// Private methods
+private:
+    bool createVertexBuffer();
+
 // Private variables
 private:
     ModuleD3D12* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
+
+    ComPtr<ID3D12Resource> vertexBuffer;
 };
