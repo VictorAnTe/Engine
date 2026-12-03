@@ -140,3 +140,17 @@ bool ModuleExercise3::createPipelineState()
 
     return true;
 }
+
+bool ModuleExercise3::cleanUp()
+{
+    if (pipelineState || rootSignature || vertexBuffer)
+    {
+        d3d12->waitForGPU();
+    }
+
+    pipelineState.Reset();
+    rootSignature.Reset();
+    vertexBuffer.Reset();
+
+    return true;
+}

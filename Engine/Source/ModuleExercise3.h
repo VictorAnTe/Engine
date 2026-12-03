@@ -13,6 +13,7 @@ public:
     ~ModuleExercise3() override = default;
 
     bool init() override;
+    bool cleanUp() override;
     void render() override;
 
 // Private methods
