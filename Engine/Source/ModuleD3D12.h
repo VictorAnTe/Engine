@@ -27,6 +27,7 @@ public:
 
     ID3D12Resource* getCurrentBackBuffer() const;
     D3D12_CPU_DESCRIPTOR_HANDLE getCurrentRTVHandle() const;
+    void getWindowSize(unsigned& width, unsigned& height);
 
 // Private methods
 private:
@@ -43,8 +44,6 @@ private:
     bool createRenderTargetViews();
     bool createFence();
     void waitForFence(UINT64 value);
-
-    void getWindowSize(unsigned& width, unsigned& height);
 
 // Private variables
 private:

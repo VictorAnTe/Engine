@@ -45,6 +45,19 @@ void ModuleExercise3::render()
     float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
     commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 
+    unsigned width, height;
+    d3d12->getWindowSize(width, height);
+
+    D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
+    D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
+
+    commandList->SetGraphicsRootSignature(rootSignature.Get());
+    commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
+    commandList->RSSetViewports(1, &viewport);
+    commandList->RSSetScissorRects(1, &scissor);
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->DrawInstanced(3, 1, 0, 0);
+
     barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
     commandList->ResourceBarrier(1, &barrier);
 
