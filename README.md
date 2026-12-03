@@ -1,4 +1,4 @@
-# EngineDX
+# Engine_VAT
 
 3D game engine built with **DirectX 12**, developed step by step as part of the master's practical exercises. Each exercise builds on the previous one, and the ones that produce visible output are marked with a Git tag.
 
@@ -103,3 +103,38 @@ Draw a red triangle on a gray background. This is the "Exercise 2" of the graphi
 - **The command list is reset with the PSO**, since `CreateCommandList1` creates it without one.
 - **The vertex buffer needs no barrier.** Buffers are created in `COMMON` and are implicitly promoted on first use.
 - **`cleanUp()` waits for the GPU** before releasing the PSO, the root signature and the vertex buffer. Modules are cleaned in reverse order, so the wait in `ModuleD3D12::cleanUp()` would come too late.
+
+## Editor goal: editor toolset with Dear ImGui
+
+Add an in-engine editor built with Dear ImGui, following the "Editor Toolset" slides. Specifically:
+
+- Integrate **Dear ImGui** (docking branch) with its Win32 and DirectX 12 backends.
+- Draw the editor on top of whatever the active exercise renders.
+- Add a **dockspace**, a **main menu bar** and a **console** that shows every `LOG`.
+- Add a **Configuration** window with FPS and frame time graphs, window options and hardware information.
+- Add an **About** window with the engine name, description, author, libraries and license.
+
+### How to run
+
+1. Use the same **Working Directory** as in Exercise 1.
+2. Set `Exercise3 Editor` as **Command Arguments**.
+
+`Editor` can be combined with any exercise and is always registered last, whatever the argument order. Without an exercise that clears the back buffer, the background behind the editor is undefined.
+
+### Design decisions
+
+- **ImGui is set up through the framework's `ImGuiPass`**, which already creates the descriptor heap, the context, the backends and the font, and shuts everything down in its destructor.
+- **`ModuleEditor` is registered after the argument loop**, so it is always the last module: its `render()` draws on top of the exercise and its `cleanUp()` runs before the one in `ModuleD3D12`.
+- **`Present` moved from the exercises to `ModuleD3D12::postRender()`.** The editor has to draw after the exercise and before the frame is presented. Presenting once per frame in the infrastructure module also means that running several exercises together no longer presents twice.
+- **The dockspace covers the main viewport with `PassthruCentralNode`**, so the central area stays transparent and the scene remains visible. The menu bar is submitted before the dockspace so docked panels never cover it. `imgui.ini`, where ImGui saves the window layout, is ignored by Git.
+- **`log()` also stores each message** in a `std::vector<std::string>` in `Globals.cpp`, instead of the `char*` vector suggested in the slides, so lines logged before the editor exists are kept. The console only auto-scrolls when it is already at the bottom.
+- **The FPS and frame time graphs use the values `Application` already computes**, with a 100-sample history that drops the oldest sample when full.
+- **Window options are applied in `postRender()`.** `SetWindowPos` sends `WM_SIZE` synchronously, which resizes the swap chain, so changes are applied once the frame has been presented. Fullscreen is borderless and covers the monitor; exclusive fullscreen is not implemented. The window placement is saved before entering fullscreen and restored on exit, so a maximized window comes back maximized. The slides' SDL-only options (brightness, icon) are left out.
+- **Hardware information uses Win32 and DXGI instead of SDL**: `GetSystemInfo`, `GlobalMemoryStatusEx`, `IsProcessorFeaturePresent`, `DXGI_ADAPTER_DESC1` and `QueryVideoMemoryInfo`, through the new `ModuleD3D12::getAdapter()`.
+- **The About window lists only the libraries the code currently uses.** The ImGui version comes from `IMGUI_VERSION`, so it stays up to date.
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
+
+The base application framework was provided as course material. Third-party libraries in `Engine/Source/3rdParty` keep their own licenses.
