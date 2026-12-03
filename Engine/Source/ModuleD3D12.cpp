@@ -261,6 +261,11 @@ void ModuleD3D12::postRender()
 
 void ModuleD3D12::waitForFence(UINT64 value)
 {
+    if (fence->GetCompletedValue() >= value)
+    {
+        return;
+    }
+
     fence->SetEventOnCompletion(value, event);
     WaitForSingleObject(event, INFINITE);
 }
