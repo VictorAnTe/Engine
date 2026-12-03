@@ -29,6 +29,33 @@ bool ModuleExercise3::init()
     return true;
 }
 
+void ModuleExercise3::render()
+{
+    ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
+    ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
+
+    commandList->Reset(d3d12->getCommandAllocator(), pipelineState.Get());
+
+    CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    commandList->ResourceBarrier(1, &barrier);
+
+    D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = d3d12->getCurrentRTVHandle();
+    commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
+
+    float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
+    commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+
+    barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    commandList->ResourceBarrier(1, &barrier);
+
+    commandList->Close();
+
+    ID3D12CommandList* commandLists[] = { commandList };
+    d3d12->getCommandQueue()->ExecuteCommandLists(1, commandLists);
+
+    d3d12->getSwapChain()->Present(1, 0);
+}
+
 bool ModuleExercise3::createVertexBuffer()
 {
     Vertex vertices[3] =
