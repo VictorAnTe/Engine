@@ -16,11 +16,14 @@ public:
 
     void preRender() override;
     void render() override;
+    void postRender() override;
 
 private:
     void drawMainMenu();
     void drawConsole();
     void drawConfiguration();
+    void drawWindowOptions();
+    void applyWindowOptions();
 
 private:
     enum { HISTORY_SIZE = 100 };
@@ -34,4 +37,11 @@ private:
 
     std::vector<float> fpsLog;
     std::vector<float> msLog;
+
+    int windowWidth = 0;
+    int windowHeight = 0;
+    bool fullscreen = false;
+    bool resizable = true;
+    bool windowChanged = false;
+    WINDOWPLACEMENT windowPlacement = { sizeof(WINDOWPLACEMENT) };
 };
