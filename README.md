@@ -1,6 +1,6 @@
 # EngineDX
 
-3D game engine built with **DirectX 12**, developed step by step as part of the master's practical exercises. Each exercise builds on the previous one and is marked with a Git tag.
+3D game engine built with **DirectX 12**, developed step by step as part of the master's practical exercises. Each exercise builds on the previous one, and the ones that produce visible output are marked with a Git tag.
 
 ## Exercise 0 goal: DirectX 12 initialization
 
@@ -14,11 +14,11 @@ Leave the engine with a DirectX 12 foundation ready for rendering in later exerc
 ### Design decisions
 
 - **One private method per step** (`createFactory`, `createAdapter`, `createDevice`, `setupInfoQueue`) instead of a long `init()`.
-- **`HRESULT` checked on every call.** The course slides don't do it, but a silent failure during DirectX initialization is hard to trace. If any step fails, `init()` returns `false` and the application does not start.
+- **`HRESULT` checked during initialization.** The course slides don't do it, but a silent failure during DirectX initialization is hard to trace. If any step fails, `init()` returns `false` and the application does not start.
 - **`factory`, `adapter` and `device` are `ComPtr` class members**, not locals, so they live as long as the module. Only the adapter is needed to create the device; the factory is kept for later use. Members are declared in creation order so they are destroyed in reverse order.
 - **`#if defined(_DEBUG)` inside the functions, not in the `.h`.** The class interface is identical in Debug and Release, and the conditional code lives in the **.cpp** file.
 - **High-performance adapter preference.** `EnumAdapterByGpuPreference` with `DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE` returns the adapter Windows ranks highest.
-- **Explicit release in `cleanUp()`**, in reverse creation order (`device`, `adapter`, `factory`). `ComPtr` would do it automatically, but this makes the order deterministic, guarantees everything is freed before `ReportLiveObjects`.
+- **Explicit release in `cleanUp()`**, in reverse creation order (`device`, `adapter`, `factory`). `ComPtr` would do it automatically, but this makes the order deterministic and guarantees everything is freed before `ReportLiveObjects`.
 - **`ReportLiveObjects` after `delete app`.** Only then is the report reliable, since the modules and their `ComPtr`s have already been destroyed. The `ComPtr<IDXGIDebug>` is local to `wWinMain` and not owned by any module.
 
 ## Exercise 1 goal: command execution and clearing the screen
@@ -51,7 +51,6 @@ Without the argument the engine starts as in Exercise 0 and nothing is drawn.
 - **`waitForGPU()` at the start of `cleanUp()`**, so nothing is released while the GPU may still be using it. It is guarded in case `init()` failed halfway.
 - **`HRESULT` is checked when creating objects**, as in Exercise 0. It is **not** checked in the per-frame functions (`preRender`, `postRender`, `resize`, `waitForFence`), because `Module`'s virtual methods return `void` and there is no way to report the error. The debug layer catches these failures during development.
 
-
 ## Exercise 2 goal: resource creation (buffers)
 
 Create the GPU buffers that will later hold mesh data. Specifically:
@@ -72,5 +71,35 @@ Nothing is drawn yet. Success means no debug layer errors or warnings and no liv
 - **`ModuleResources` is registered right after `ModuleD3D12`**, so its `cleanUp()` runs before the device is released. `ModuleExercise2` is registered after it for the same reason.
 - **`CreateCommittedResource`** is used for every buffer, as the simplest method. `CreatePlacedResource` is left for a later optimization.
 - **`createUploadBuffer` uses `GENERIC_READ` as the initial state**, not `COMMON` as slide 14 says, because resources in an UPLOAD heap must be created in that state (slide 19 does the same).
-- **`createDefaultBuffer` creates the final buffer in `COPY_DEST`**, fills a temporary UPLOAD staging buffer, records a `CopyResource` and **waits for the GPU before returning**, so the staging buffer is not destroyed while the GPU is still reading it.
+- **`createDefaultBuffer` creates the final buffer in `COMMON`.** D3D12 always creates buffers in `COMMON` and ignores any other requested initial state, reporting a warning (`CREATERESOURCE_STATE_IGNORED`). A `COMMON` buffer is implicitly promoted to `COPY_DEST` on its first copy, so no barrier is needed. The function fills a temporary UPLOAD staging buffer, records a `CopyResource` and **waits for the GPU before returning**, so the staging buffer is not destroyed while the GPU is still reading it.
 - **`ModuleResources` has its own command allocator and command list**, since the ones in `ModuleD3D12` are tied to the per-frame cycle.
+
+## Exercise 3 goal: graphics pipeline and drawing a triangle
+
+Draw a red triangle on a gray background. This is the "Exercise 2" of the graphics pipeline slides, renumbered to follow this repository. Specifically:
+
+- Create a **vertex buffer** and its **vertex buffer view** for a triangle whose vertices are already in clip space.
+- Create an **empty root signature**.
+- Write a **vertex shader** and a **pixel shader** in HLSL and compile them to DXIL from Visual Studio.
+- Create the **pipeline state object (PSO)**.
+- Record and submit the draw: set the PSO, root signature, vertex buffer, viewport, scissor and topology, then `DrawInstanced`.
+
+### How to run
+
+1. Use the same **Working Directory** as in Exercise 1.
+2. Set `Exercise3` as **Command Arguments**.
+
+### Design decisions
+
+- **The exercise lives in its own module (`ModuleExercise3`)**, registered after `ModuleResources`. It receives `ModuleD3D12` for the command objects and `ModuleResources` to create the vertex buffer.
+- **One private method per step** (`createVertexBuffer`, `createRootSignature`, `createPipelineState`).
+- **The vertex buffer is created with `createDefaultBuffer`** from Exercise 2. The view is a plain struct (GPU address, size and stride), so it needs no descriptor heap.
+- **Vertices are stored directly in clip space**, in clockwise order, which is the default front face in D3D12, so the default back-face culling keeps the triangle.
+- **The root signature is empty** and only carries the `ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT` flag, because the shaders use no resources.
+- **Shaders are compiled by Visual Studio with DXC** (Shader Model 6.5) into `.cso` files. `-Qembed_debug` is only set in Debug, as the slides recommend.
+- **The PSO only holds the topology type (`TRIANGLE`)**. The concrete topology (`TRIANGLELIST`), the viewport and the scissor are set on the command list each frame, as the slides suggest, to avoid extra PSOs.
+- **Viewport and scissor use the current window size every frame**, through `ModuleD3D12::getWindowSize()`, now public, so resizing needs no extra code.
+- **No depth-stencil.** The depth-stencil state is left zeroed and no DSV is bound.
+- **The command list is reset with the PSO**, since `CreateCommandList1` creates it without one.
+- **The vertex buffer needs no barrier.** Buffers are created in `COMMON` and are implicitly promoted on first use.
+- **`cleanUp()` waits for the GPU** before releasing the PSO, the root signature and the vertex buffer. Modules are cleaned in reverse order, so the wait in `ModuleD3D12::cleanUp()` would come too late.
