@@ -6,6 +6,7 @@
 #include "ModuleResources.h"
 #include "ModuleExercise2.h"
 #include "ModuleExercise3.h"
+#include "ModuleEditor.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -17,6 +18,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     ModuleResources* resources = new ModuleResources(d3d12);
     modules.push_back(resources);
+
+    bool editor = false;
 
     for (int i = 0; i < argc; ++i)
     {
@@ -32,6 +35,15 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
         {
             modules.push_back(new ModuleExercise3(d3d12, resources));
         }
+        if (wcscmp(argv[i], L"Editor") == 0)
+        {
+            editor = true;
+        }
+    }
+
+    if (editor)
+    {
+        modules.push_back(new ModuleEditor(d3d12, (HWND)hWnd));
     }
 }
 
