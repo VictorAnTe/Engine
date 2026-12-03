@@ -13,6 +13,8 @@ void ModuleEditor::preRender()
 {
     imGuiPass->startFrame();
 
+    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+
     ImGui::ShowDemoWindow();
 }
 
