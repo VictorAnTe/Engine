@@ -65,8 +65,6 @@ void ModuleExercise3::render()
 
     ID3D12CommandList* commandLists[] = { commandList };
     d3d12->getCommandQueue()->ExecuteCommandLists(1, commandLists);
-
-    d3d12->getSwapChain()->Present(1, 0);
 }
 
 bool ModuleExercise3::createVertexBuffer()

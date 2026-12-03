@@ -255,6 +255,8 @@ void ModuleD3D12::preRender()
 
 void ModuleD3D12::postRender()
 {
+    swapChain->Present(1, 0);
+
     commandQueue->Signal(fence.Get(), ++fenceValue);
     fenceValues[currentIndex] = fenceValue;
 }
