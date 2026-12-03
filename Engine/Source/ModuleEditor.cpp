@@ -1,6 +1,7 @@
 #include "Globals.h"
 #include "ModuleEditor.h"
 #include "ModuleD3D12.h"
+#include <shellapi.h>
 
 bool ModuleEditor::init()
 {
@@ -13,9 +14,39 @@ void ModuleEditor::preRender()
 {
     imGuiPass->startFrame();
 
+    drawMainMenu();
+
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 
-    ImGui::ShowDemoWindow();
+    if (showDemo)
+    {
+        ImGui::ShowDemoWindow(&showDemo);
+    }
+}
+
+void ModuleEditor::drawMainMenu()
+{
+    if (ImGui::BeginMainMenuBar())
+    {
+        if (ImGui::BeginMenu("Help"))
+        {
+            ImGui::MenuItem("Gui Demo", nullptr, &showDemo);
+
+            if (ImGui::MenuItem("Documentation"))
+            {
+                ShellExecuteA(nullptr, "open", "https://github.com/VictorAnTe/Engine", nullptr, nullptr, SW_SHOWNORMAL);
+            }
+
+            if (ImGui::MenuItem("Report a bug"))
+            {
+                ShellExecuteA(nullptr, "open", "https://github.com/VictorAnTe/Engine/issues", nullptr, nullptr, SW_SHOWNORMAL);
+            }
+
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMainMenuBar();
+    }
 }
 
 void ModuleEditor::render()

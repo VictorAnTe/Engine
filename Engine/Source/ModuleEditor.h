@@ -18,8 +18,13 @@ public:
     void render() override;
 
 private:
+    void drawMainMenu();
+
+private:
     ModuleD3D12* d3d12 = nullptr;
     HWND hWnd = nullptr;
 
     std::unique_ptr<ImGuiPass> imGuiPass;
+
+    bool showDemo = false;
 };
