@@ -20,12 +20,18 @@ public:
 private:
     void drawMainMenu();
     void drawConsole();
+    void drawConfiguration();
 
 private:
+    enum { HISTORY_SIZE = 100 };
+
     ModuleD3D12* d3d12 = nullptr;
     HWND hWnd = nullptr;
 
     std::unique_ptr<ImGuiPass> imGuiPass;
 
     bool showDemo = false;
+
+    std::vector<float> fpsLog;
+    std::vector<float> msLog;
 };

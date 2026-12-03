@@ -1,6 +1,7 @@
 #include "Globals.h"
 #include "ModuleEditor.h"
 #include "ModuleD3D12.h"
+#include "Application.h"
 #include <shellapi.h>
 
 bool ModuleEditor::init()
@@ -21,6 +22,7 @@ void ModuleEditor::preRender()
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 
     drawConsole();
+    drawConfiguration();
 
     if (showDemo)
     {
@@ -65,6 +67,33 @@ void ModuleEditor::drawConsole()
         if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
         {
             ImGui::SetScrollHereY(1.0f);
+        }
+    }
+    ImGui::End();
+}
+
+void ModuleEditor::drawConfiguration()
+{
+    if (fpsLog.size() == HISTORY_SIZE)
+    {
+        fpsLog.erase(fpsLog.begin());
+        msLog.erase(msLog.begin());
+    }
+
+    fpsLog.push_back(app->getFPS());
+    msLog.push_back(float(app->getElapsedMilis()));
+
+    if (ImGui::Begin("Configuration"))
+    {
+        if (ImGui::CollapsingHeader("Application"))
+        {
+            char title[25];
+
+            sprintf_s(title, 25, "Framerate %.1f", fpsLog.back());
+            ImGui::PlotHistogram("##framerate", fpsLog.data(), int(fpsLog.size()), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
+
+            sprintf_s(title, 25, "Milliseconds %.1f", msLog.back());
+            ImGui::PlotHistogram("##milliseconds", msLog.data(), int(msLog.size()), 0, title, 0.0f, 40.0f, ImVec2(310, 100));
         }
     }
     ImGui::End();
