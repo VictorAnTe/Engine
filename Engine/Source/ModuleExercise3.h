@@ -17,6 +17,7 @@ public:
 // Private methods
 private:
     bool createVertexBuffer();
+    bool createRootSignature();
 
 // Private variables
 private:
@@ -25,4 +26,5 @@ private:
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
+    ComPtr<ID3D12RootSignature> rootSignature;
 };
