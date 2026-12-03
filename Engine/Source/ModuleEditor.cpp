@@ -130,6 +130,7 @@ void ModuleEditor::drawConfiguration()
         }
 
         drawWindowOptions();
+        drawHardwareInfo();
     }
     ImGui::End();
 }
@@ -222,6 +223,75 @@ void ModuleEditor::applyWindowOptions()
     OffsetRect(&rect, current.left - rect.left, current.top - rect.top);
 
     SetWindowPos(hWnd, nullptr, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+void ModuleEditor::drawHardwareInfo()
+{
+    if (ImGui::CollapsingHeader("Hardware"))
+    {
+        SYSTEM_INFO systemInfo = {};
+        GetSystemInfo(&systemInfo);
+        ImGui::Text("CPUs: %u", unsigned(systemInfo.dwNumberOfProcessors));
+
+        MEMORYSTATUSEX memoryStatus = {};
+        memoryStatus.dwLength = sizeof(memoryStatus);
+        GlobalMemoryStatusEx(&memoryStatus);
+        ImGui::Text("System RAM: %.1f GB", float(memoryStatus.ullTotalPhys) / (1024.0f * 1024.0f * 1024.0f));
+
+        struct Feature
+        {
+            DWORD id;
+            const char* name;
+        };
+
+        const Feature features[] =
+        {
+            { PF_RDTSC_INSTRUCTION_AVAILABLE, "RDTSC" },
+            { PF_MMX_INSTRUCTIONS_AVAILABLE, "MMX" },
+            { PF_XMMI_INSTRUCTIONS_AVAILABLE, "SSE" },
+            { PF_XMMI64_INSTRUCTIONS_AVAILABLE, "SSE2" },
+            { PF_SSE3_INSTRUCTIONS_AVAILABLE, "SSE3" },
+            { PF_SSSE3_INSTRUCTIONS_AVAILABLE, "SSSE3" },
+            { PF_SSE4_1_INSTRUCTIONS_AVAILABLE, "SSE41" },
+            { PF_SSE4_2_INSTRUCTIONS_AVAILABLE, "SSE42" },
+            { PF_AVX_INSTRUCTIONS_AVAILABLE, "AVX" },
+            { PF_AVX2_INSTRUCTIONS_AVAILABLE, "AVX2" }
+        };
+
+        std::string caps;
+        for (const Feature& feature : features)
+        {
+            if (IsProcessorFeaturePresent(feature.id))
+            {
+                if (!caps.empty())
+                {
+                    caps += ", ";
+                }
+                caps += feature.name;
+            }
+        }
+        ImGui::TextWrapped("Caps: %s", caps.c_str());
+
+        ImGui::Separator();
+
+        DXGI_ADAPTER_DESC1 adapterDesc = {};
+        d3d12->getAdapter()->GetDesc1(&adapterDesc);
+
+        char brand[256];
+        WideCharToMultiByte(CP_UTF8, 0, adapterDesc.Description, -1, brand, sizeof(brand), nullptr, nullptr);
+
+        ImGui::Text("GPU: vendor %u device %u", adapterDesc.VendorId, adapterDesc.DeviceId);
+        ImGui::Text("Brand: %s", brand);
+
+        DXGI_QUERY_VIDEO_MEMORY_INFO memoryInfo = {};
+        d3d12->getAdapter()->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memoryInfo);
+
+        const float megabyte = 1024.0f * 1024.0f;
+        ImGui::Text("VRAM Budget: %.1f MB", float(memoryInfo.Budget) / megabyte);
+        ImGui::Text("VRAM Usage: %.1f MB", float(memoryInfo.CurrentUsage) / megabyte);
+        ImGui::Text("VRAM Available: %.1f MB", float(memoryInfo.AvailableForReservation) / megabyte);
+        ImGui::Text("VRAM Reserved: %.1f MB", float(memoryInfo.CurrentReservation) / megabyte);
+    }
 }
 
 bool ModuleEditor::cleanUp()

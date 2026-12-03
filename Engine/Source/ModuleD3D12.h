@@ -20,6 +20,7 @@ public:
 
 	// Public getters
     ID3D12Device5* getDevice() const { return device.Get(); }
+    IDXGIAdapter4* getAdapter() const { return adapter.Get(); }
     ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
     ID3D12CommandAllocator* getCommandAllocator() const { return commandAllocators[currentIndex].Get(); }
     ID3D12CommandQueue* getCommandQueue() const { return commandQueue.Get(); }

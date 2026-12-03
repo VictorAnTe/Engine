@@ -24,6 +24,7 @@ private:
     void drawConfiguration();
     void drawWindowOptions();
     void applyWindowOptions();
+    void drawHardwareInfo();
 
 private:
     enum { HISTORY_SIZE = 100 };
