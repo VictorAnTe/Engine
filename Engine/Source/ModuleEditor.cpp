@@ -28,6 +28,11 @@ void ModuleEditor::preRender()
     {
         ImGui::ShowDemoWindow(&showDemo);
     }
+
+    if (showAbout)
+    {
+        drawAbout();
+    }
 }
 
 void ModuleEditor::render()
@@ -80,6 +85,9 @@ void ModuleEditor::drawMainMenu()
             {
                 ShellExecuteA(nullptr, "open", "https://github.com/VictorAnTe/Engine/issues", nullptr, nullptr, SW_SHOWNORMAL);
             }
+
+            ImGui::Separator();
+            ImGui::MenuItem("About", nullptr, &showAbout);
 
             ImGui::EndMenu();
         }
@@ -292,6 +300,29 @@ void ModuleEditor::drawHardwareInfo()
         ImGui::Text("VRAM Available: %.1f MB", float(memoryInfo.AvailableForReservation) / megabyte);
         ImGui::Text("VRAM Reserved: %.1f MB", float(memoryInfo.CurrentReservation) / megabyte);
     }
+}
+
+void ModuleEditor::drawAbout()
+{
+    if (ImGui::Begin("About", &showAbout, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("Engine_VAT");
+        ImGui::Text("Engine developed during the AAA Video Game Development Master's classes, 2026-27.");
+        ImGui::Text("Author: Victor Andujar Terron");
+
+        ImGui::Separator();
+
+        ImGui::Text("Libraries:");
+        ImGui::BulletText("Dear ImGui %s (docking branch)", IMGUI_VERSION);
+        ImGui::BulletText("DirectX 12 (feature level 12_0, Shader Model 6.5)");
+        ImGui::BulletText("DirectX Tool Kit (SimpleMath, Keyboard, Mouse, GamePad)");
+        ImGui::BulletText("WinPixEventRuntime 1.0.240308001");
+
+        ImGui::Separator();
+
+        ImGui::Text("License: MIT");
+    }
+    ImGui::End();
 }
 
 bool ModuleEditor::cleanUp()

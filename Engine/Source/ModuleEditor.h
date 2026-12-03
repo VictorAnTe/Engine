@@ -25,6 +25,7 @@ private:
     void drawWindowOptions();
     void applyWindowOptions();
     void drawHardwareInfo();
+    void drawAbout();
 
 private:
     enum { HISTORY_SIZE = 100 };
@@ -35,6 +36,7 @@ private:
     std::unique_ptr<ImGuiPass> imGuiPass;
 
     bool showDemo = false;
+    bool showAbout = false;
 
     std::vector<float> fpsLog;
     std::vector<float> msLog;
