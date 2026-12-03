@@ -14,6 +14,9 @@ public:
     bool init() override;
     bool cleanUp() override;
 
+    void preRender() override;
+    void render() override;
+
 private:
     ModuleD3D12* d3d12 = nullptr;
     HWND hWnd = nullptr;
