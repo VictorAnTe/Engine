@@ -7,6 +7,8 @@ bool ModuleEditor::init()
 {
     imGuiPass = std::make_unique<ImGuiPass>(d3d12->getDevice(), hWnd);
 
+    LOG("ImGui %s initialized", IMGUI_VERSION);
+
     return true;
 }
 
@@ -17,6 +19,8 @@ void ModuleEditor::preRender()
     drawMainMenu();
 
     ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+
+    drawConsole();
 
     if (showDemo)
     {
@@ -47,6 +51,23 @@ void ModuleEditor::drawMainMenu()
 
         ImGui::EndMainMenuBar();
     }
+}
+
+void ModuleEditor::drawConsole()
+{
+    if (ImGui::Begin("Console"))
+    {
+        for (const std::string& line : getLogLines())
+        {
+            ImGui::TextUnformatted(line.c_str());
+        }
+
+        if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
+        {
+            ImGui::SetScrollHereY(1.0f);
+        }
+    }
+    ImGui::End();
 }
 
 void ModuleEditor::render()

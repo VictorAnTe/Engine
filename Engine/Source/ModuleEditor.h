@@ -19,6 +19,7 @@ public:
 
 private:
     void drawMainMenu();
+    void drawConsole();
 
 private:
     ModuleD3D12* d3d12 = nullptr;
