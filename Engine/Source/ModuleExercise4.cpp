@@ -26,6 +26,8 @@ bool ModuleExercise4::init()
         return false;
     }
 
+    debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());
+
     return true;
 }
 
@@ -68,6 +70,11 @@ void ModuleExercise4::render()
     commandList->RSSetScissorRects(1, &scissor);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->DrawInstanced(3, 1, 0, 0);
+
+    dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
+    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+
+    debugDraw->record(commandList, width, height, view, proj);
 
     barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
     commandList->ResourceBarrier(1, &barrier);
@@ -157,11 +164,12 @@ bool ModuleExercise4::createPipelineState()
 
 bool ModuleExercise4::cleanUp()
 {
-    if (pipelineState || rootSignature || vertexBuffer)
+    if (debugDraw || pipelineState || rootSignature || vertexBuffer)
     {
         d3d12->waitForGPU();
     }
 
+    debugDraw.reset();
     pipelineState.Reset();
     rootSignature.Reset();
     vertexBuffer.Reset();
