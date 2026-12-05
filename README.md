@@ -104,6 +104,35 @@ Draw a red triangle on a gray background. This is the "Exercise 2" of the graphi
 - **The vertex buffer needs no barrier.** Buffers are created in `COMMON` and are implicitly promoted on first use.
 - **`cleanUp()` waits for the GPU** before releasing the PSO, the root signature and the vertex buffer. Modules are cleaned in reverse order, so the wait in `ModuleD3D12::cleanUp()` would come too late.
 
+## Exercise 4 goal: transformations, depth buffer and debug draw
+
+Render the triangle in 3D through a camera, on top of a floor grid and the XYZ axes. This is the "Exercise 3" of the transformations slides, renumbered to follow this repository. Specifically:
+
+- Compute the **Model, View and Projection** matrices on the CPU with SimpleMath.
+- Pass the composed **MVP** matrix to the vertex shader as **root constants**.
+- Transform the vertices from local space to clip space in the **vertex shader**.
+- Create a **depth buffer** and its **depth-stencil view (DSV)**, and enable the depth test.
+- Draw a **floor grid** and the **XYZ axes** with the framework's `DebugDrawPass`.
+
+### How to run
+
+1. Use the same **Working Directory** as in Exercise 1.
+2. Set `Exercise4` as **Command Arguments** (or `Exercise4 Editor` to add the editor).
+
+### Design decisions
+
+- **The exercise lives in its own module (`ModuleExercise4`)**, so Exercise 3 stays unchanged. It reuses the vertex buffer, the triangle and the render pattern of Exercise 3.
+- **The matrices follow SimpleMath's conventions**: right-handed, row vectors and row-major storage. The model is the identity, the camera is at `(0, 10, 10)` looking at the origin (`CreateLookAt`), and the projection uses a 45° vertical field of view with near and far planes at 0.1 and 1000 (`CreatePerspectiveFieldOfView`).
+- **The aspect ratio is recomputed every frame** from the current window size, so resizing the window does not distort the scene.
+- **Root constants instead of a constant buffer resource.** The root signature has one parameter with 16 32-bit values bound to `register(b0)`, set every frame with `SetGraphicsRoot32BitConstants` after the root signature.
+- **The depth buffer lives in `ModuleD3D12`**, next to the back buffers, since it must match their size. It is exposed through `getDSVHandle()`.
+- **The depth buffer is recreated on resize**, not resized. Unlike the swap chain buffers there is no `ResizeBuffers` for it, so the texture is released and created again with its DSV, after waiting for the GPU.
+- **The exercise clears the depth buffer every frame** with 1.0, the same value as the optimized clear value, so the debug layer reports no warning. The PSO declares `D32_FLOAT` as `DSVFormat` and uses the default depth test (`LESS`).
+- **The editor still binds only the render target**, because the ImGui pipeline declares no depth format.
+- **`DebugDrawPass` is owned through `std::unique_ptr`**, and `cleanUp()` waits for the GPU before destroying it. Its pipelines expect a `D32_FLOAT` depth buffer, which is why depth is added before debug draw. Only one instance can exist at a time, because the framework keeps its implementation in a static pointer.
+- **Debug draw is recorded after the triangle**, because `record` changes the PSO, the root signature and the viewport on the command list.
+- **The green Y axis lies on the triangle's plane** (`z = 0`), so it may flicker where they overlap (z-fighting). This is expected, not a depth buffer error.
+
 ## Editor goal: editor toolset with Dear ImGui
 
 Add an in-engine editor built with Dear ImGui, following the "Editor Toolset" slides. Specifically:
@@ -117,7 +146,7 @@ Add an in-engine editor built with Dear ImGui, following the "Editor Toolset" sl
 ### How to run
 
 1. Use the same **Working Directory** as in Exercise 1.
-2. Set `Exercise3 Editor` as **Command Arguments**.
+2. Set `Exercise4 Editor` as **Command Arguments**.
 
 `Editor` can be combined with any exercise and is always registered last, whatever the argument order. Without an exercise that clears the back buffer, the background behind the editor is undefined.
 
