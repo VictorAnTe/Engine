@@ -11,15 +11,15 @@ bool ModuleD3D12::init()
     }
 #endif
 
-	if (!createFactory())
-	{
-		return false;
-	}
+    if (!createFactory())
+    {
+        return false;
+    }
 
-	if (!createAdapter())
-	{
-		return false;
-	}
+    if (!createAdapter())
+    {
+        return false;
+    }
 
     if (!createDevice())
     {
@@ -52,6 +52,16 @@ bool ModuleD3D12::init()
     }
 
     if (!createRenderTargetViews())
+    {
+        return false;
+    }
+
+    if (!createDSVDescriptorHeap())
+    {
+        return false;
+    }
+
+    if (!createDepthBuffer())
     {
         return false;
     }
@@ -208,6 +218,44 @@ bool ModuleD3D12::createRenderTargetViews()
     return true;
 }
 
+bool ModuleD3D12::createDSVDescriptorHeap()
+{
+    D3D12_DESCRIPTOR_HEAP_DESC desc = {};
+    desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    desc.NumDescriptors = 1;
+    desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+
+    if (FAILED(device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&dsvDescriptorHeap))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool ModuleD3D12::createDepthBuffer()
+{
+    unsigned windowWidth, windowHeight;
+    getWindowSize(windowWidth, windowHeight);
+
+    CD3DX12_HEAP_PROPERTIES heapProps = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT);
+    CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(DXGI_FORMAT_D32_FLOAT, windowWidth, windowHeight, 1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL);
+
+    D3D12_CLEAR_VALUE clearValue = {};
+    clearValue.Format = DXGI_FORMAT_D32_FLOAT;
+    clearValue.DepthStencil.Depth = 1.0f;
+    clearValue.DepthStencil.Stencil = 0;
+
+    if (FAILED(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &clearValue, IID_PPV_ARGS(&depthBuffer))))
+    {
+        return false;
+    }
+
+    device->CreateDepthStencilView(depthBuffer.Get(), nullptr, dsvDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
+
+    return true;
+}
+
 bool ModuleD3D12::createFence()
 {
     if (FAILED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence))))
@@ -286,12 +334,15 @@ void ModuleD3D12::resize(unsigned width, unsigned height)
         backBuffers[i].Reset();
     }
 
+    depthBuffer.Reset();
+
     if (FAILED(swapChain->ResizeBuffers(FRAMES_IN_FLIGHT, width, height, DXGI_FORMAT_UNKNOWN, 0)))
     {
         return;
     }
 
     createRenderTargetViews();
+    createDepthBuffer();
 }
 
 void ModuleD3D12::waitForGPU()
@@ -310,6 +361,11 @@ D3D12_CPU_DESCRIPTOR_HANDLE ModuleD3D12::getCurrentRTVHandle() const
     UINT descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
     return CD3DX12_CPU_DESCRIPTOR_HANDLE(rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(), swapChain->GetCurrentBackBufferIndex(), descriptorSize);
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE ModuleD3D12::getDSVHandle() const
+{
+    return dsvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 }
 
 bool ModuleD3D12::cleanUp()
@@ -336,6 +392,9 @@ bool ModuleD3D12::cleanUp()
     }
 
     fence.Reset();
+
+    depthBuffer.Reset();
+    dsvDescriptorHeap.Reset();
 
     for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
     {

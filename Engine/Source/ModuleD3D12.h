@@ -18,7 +18,7 @@ public:
     void resize(unsigned width, unsigned height) override;
     void waitForGPU();
 
-	// Public getters
+    // Public getters
     ID3D12Device5* getDevice() const { return device.Get(); }
     IDXGIAdapter4* getAdapter() const { return adapter.Get(); }
     ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
@@ -28,6 +28,7 @@ public:
 
     ID3D12Resource* getCurrentBackBuffer() const;
     D3D12_CPU_DESCRIPTOR_HANDLE getCurrentRTVHandle() const;
+    D3D12_CPU_DESCRIPTOR_HANDLE getDSVHandle() const;
     void getWindowSize(unsigned& width, unsigned& height);
 
 // Private methods
@@ -43,6 +44,8 @@ private:
     bool createSwapChain();
     bool createRTVDescriptorHeap();
     bool createRenderTargetViews();
+    bool createDSVDescriptorHeap();
+    bool createDepthBuffer();
     bool createFence();
     void waitForFence(UINT64 value);
 
@@ -60,6 +63,8 @@ private:
     ComPtr<IDXGISwapChain3> swapChain;
     ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
     ComPtr<ID3D12Resource> backBuffers[FRAMES_IN_FLIGHT];
+    ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap;
+    ComPtr<ID3D12Resource> depthBuffer;
 
     ComPtr<ID3D12Fence> fence;
     HANDLE event = nullptr;
