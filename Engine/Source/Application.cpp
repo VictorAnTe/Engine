@@ -2,11 +2,13 @@
 #include "Application.h"
 #include "ModuleInput.h"
 #include "ModuleD3D12.h"
-#include "ModuleExercise1.h"
 #include "ModuleResources.h"
+#include "ModuleEditor.h"
+
+#include "ModuleExercise1.h"
 #include "ModuleExercise2.h"
 #include "ModuleExercise3.h"
-#include "ModuleEditor.h"
+#include "ModuleExercise4.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -35,6 +37,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
         {
             modules.push_back(new ModuleExercise3(d3d12, resources));
         }
+        if (wcscmp(argv[i], L"Exercise4") == 0)
+        {
+            modules.push_back(new ModuleExercise4(d3d12, resources));
+        }
         if (wcscmp(argv[i], L"Editor") == 0)
         {
             editor = true;
@@ -51,22 +57,22 @@ Application::~Application()
 {
     cleanUp();
 
-	for(auto it = modules.rbegin(); it != modules.rend(); ++it)
+    for(auto it = modules.rbegin(); it != modules.rend(); ++it)
     {
         delete *it;
     }
 }
- 
+
 bool Application::init()
 {
-	bool ret = true;
+    bool ret = true;
 
-	for(auto it = modules.begin(); it != modules.end() && ret; ++it)
-		ret = (*it)->init();
+    for(auto it = modules.begin(); it != modules.end() && ret; ++it)
+        ret = (*it)->init();
 
     lastMilis = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 
-	return ret;
+    return ret;
 }
 
 void Application::update()
@@ -107,10 +113,10 @@ void Application::resize(unsigned width, unsigned height)
 
 bool Application::cleanUp()
 {
-	bool ret = true;
+    bool ret = true;
 
-	for(auto it = modules.rbegin(); it != modules.rend() && ret; ++it)
-		ret = (*it)->cleanUp();
+    for(auto it = modules.rbegin(); it != modules.rend() && ret; ++it)
+        ret = (*it)->cleanUp();
 
-	return ret;
+    return ret;
 }
