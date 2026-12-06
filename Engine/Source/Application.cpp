@@ -5,6 +5,7 @@
 #include "ModuleResources.h"
 #include "ModuleEditor.h"
 #include "ModuleCamera.h"
+#include "ModuleShaderDescriptors.h"
 
 #include "ModuleExercise1.h"
 #include "ModuleExercise2.h"
@@ -25,6 +26,9 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     ModuleCamera* camera = new ModuleCamera(d3d12);
     modules.push_back(camera);
+
+    ModuleShaderDescriptors* shaderDescriptors = new ModuleShaderDescriptors(d3d12);
+    modules.push_back(shaderDescriptors);
 
     bool editor = false;
 
