@@ -27,6 +27,7 @@ private:
     bool createTexture();
     bool createRootSignature();
     bool createPipelineState();
+    void drawWindow();
 
     // Private variables
 private:
@@ -39,8 +40,12 @@ private:
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
     ComPtr<ID3D12Resource> texture;
     UINT textureSRV = 0;
+    D3D12_RESOURCE_DESC textureDesc = {};
     ComPtr<ID3D12RootSignature> rootSignature;
     ComPtr<ID3D12PipelineState> pipelineState;
 
     std::unique_ptr<DebugDrawPass> debugDraw;
+
+    bool showGrid = true;
+    bool showAxis = true;
 };

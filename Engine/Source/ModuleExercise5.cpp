@@ -1,5 +1,6 @@
 #include "Globals.h"
 #include "ModuleExercise5.h"
+#include "Application.h"
 #include "ModuleResources.h"
 #include "ModuleD3D12.h"
 #include "ModuleCamera.h"
@@ -8,6 +9,8 @@
 
 namespace
 {
+    constexpr const char* TEXTURE_FILE = "Assets/Textures/dog.dds";
+
     struct Vertex
     {
         Vector3 position;
@@ -46,6 +49,11 @@ bool ModuleExercise5::init()
 
 void ModuleExercise5::render()
 {
+    if (ImGui::GetCurrentContext())
+    {
+        drawWindow();
+    }
+
     ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
     ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
 
@@ -86,8 +94,15 @@ void ModuleExercise5::render()
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->DrawInstanced(6, 1, 0, 0);
 
-    dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
-    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+    if (showGrid)
+    {
+        dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
+    }
+
+    if (showAxis)
+    {
+        dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+    }
 
     debugDraw->record(commandList, width, height, view, proj);
 
@@ -127,13 +142,14 @@ bool ModuleExercise5::createVertexBuffer()
 
 bool ModuleExercise5::createTexture()
 {
-    texture = resources->createTextureFromFile(L"Assets/Textures/dog.dds");
+    texture = resources->createTextureFromFile(TEXTURE_FILE);
     if (!texture)
     {
         return false;
     }
 
     textureSRV = shaderDescriptors->createSRV(texture.Get());
+    textureDesc = texture->GetDesc();
 
     return true;
 }
@@ -199,6 +215,24 @@ bool ModuleExercise5::createPipelineState()
     }
 
     return true;
+}
+
+void ModuleExercise5::drawWindow()
+{
+    if (ImGui::Begin("Texture Viewer"))
+    {
+        ImGui::Text("FPS: %.1f (%.2f ms)", app->getFPS(), app->getAvgElapsedMs());
+
+        ImGui::Separator();
+        ImGui::Checkbox("Show grid", &showGrid);
+        ImGui::Checkbox("Show axis", &showAxis);
+
+        ImGui::Separator();
+        ImGui::Text("Texture: %s", TEXTURE_FILE);
+        ImGui::Text("Size: %llu x %u", textureDesc.Width, textureDesc.Height);
+        ImGui::Text("Mip levels: %u", unsigned(textureDesc.MipLevels));
+    }
+    ImGui::End();
 }
 
 bool ModuleExercise5::cleanUp()
