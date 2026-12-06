@@ -78,6 +78,8 @@
     <OutDir>$(SolutionDir)build\out\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)build\tmp\$(Platform)\$(Configuration)\</IntDir>
     <TargetName>EngineVAT</TargetName>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..\Game\</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
@@ -87,6 +89,8 @@
     <OutDir>$(SolutionDir)build\out\$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)build\tmp\$(Platform)\$(Configuration)\</IntDir>
     <TargetName>EngineVAT</TargetName>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..\Game\</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
