@@ -6,32 +6,39 @@
 class ModuleD3D12;
 class ModuleResources;
 class ModuleCamera;
+class ModuleShaderDescriptors;
 
 class ModuleExercise5 : public Module
 {
-// Public methods
+    // Public methods
 public:
-    ModuleExercise5(ModuleD3D12* d3d12, ModuleResources* resources, ModuleCamera* camera) : d3d12(d3d12), resources(resources), camera(camera) {}
+    ModuleExercise5(ModuleD3D12* d3d12, ModuleResources* resources, ModuleCamera* camera, ModuleShaderDescriptors* shaderDescriptors)
+        : d3d12(d3d12), resources(resources), camera(camera), shaderDescriptors(shaderDescriptors) {
+    }
     ~ModuleExercise5() override = default;
 
     bool init() override;
     bool cleanUp() override;
     void render() override;
 
-// Private methods
+    // Private methods
 private:
     bool createVertexBuffer();
+    bool createTexture();
     bool createRootSignature();
     bool createPipelineState();
 
-// Private variables
+    // Private variables
 private:
     ModuleD3D12* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
     ModuleCamera* camera = nullptr;
+    ModuleShaderDescriptors* shaderDescriptors = nullptr;
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
+    ComPtr<ID3D12Resource> texture;
+    UINT textureSRV = 0;
     ComPtr<ID3D12RootSignature> rootSignature;
     ComPtr<ID3D12PipelineState> pipelineState;
 

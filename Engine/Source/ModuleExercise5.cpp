@@ -3,6 +3,7 @@
 #include "ModuleResources.h"
 #include "ModuleD3D12.h"
 #include "ModuleCamera.h"
+#include "ModuleShaderDescriptors.h"
 #include "ReadData.h"
 
 namespace
@@ -17,6 +18,11 @@ namespace
 bool ModuleExercise5::init()
 {
     if (!createVertexBuffer())
+    {
+        return false;
+    }
+
+    if (!createTexture())
     {
         return false;
     }
@@ -68,8 +74,12 @@ void ModuleExercise5::render()
     D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
     D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
 
+    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->getHeap() };
+
     commandList->SetGraphicsRootSignature(rootSignature.Get());
+    commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
+    commandList->SetGraphicsRootDescriptorTable(1, shaderDescriptors->getGPUHandle(textureSRV));
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
@@ -115,13 +125,33 @@ bool ModuleExercise5::createVertexBuffer()
     return true;
 }
 
+bool ModuleExercise5::createTexture()
+{
+    texture = resources->createTextureFromFile(L"Assets/Textures/dog.dds");
+    if (!texture)
+    {
+        return false;
+    }
+
+    textureSRV = shaderDescriptors->createSRV(texture.Get());
+
+    return true;
+}
+
 bool ModuleExercise5::createRootSignature()
 {
-    CD3DX12_ROOT_PARAMETER rootParameter;
-    rootParameter.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+    CD3DX12_DESCRIPTOR_RANGE tableRange;
+    tableRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0);
+
+    CD3DX12_ROOT_PARAMETER rootParameters[2];
+    rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+    rootParameters[1].InitAsDescriptorTable(1, &tableRange, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    CD3DX12_STATIC_SAMPLER_DESC linearWrapSampler;
+    linearWrapSampler.Init(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
 
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(1, &rootParameter, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    rootSignatureDesc.Init(_countof(rootParameters), rootParameters, 1, &linearWrapSampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -173,7 +203,7 @@ bool ModuleExercise5::createPipelineState()
 
 bool ModuleExercise5::cleanUp()
 {
-    if (debugDraw || pipelineState || rootSignature || vertexBuffer)
+    if (debugDraw || pipelineState || rootSignature || texture || vertexBuffer)
     {
         d3d12->waitForGPU();
     }
@@ -181,6 +211,7 @@ bool ModuleExercise5::cleanUp()
     debugDraw.reset();
     pipelineState.Reset();
     rootSignature.Reset();
+    texture.Reset();
     vertexBuffer.Reset();
 
     return true;
