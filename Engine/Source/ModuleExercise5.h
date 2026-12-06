@@ -2,6 +2,7 @@
 
 #include "Module.h"
 #include "DebugDrawPass.h"
+#include "ModuleSampler.h"
 
 class ModuleD3D12;
 class ModuleResources;
@@ -12,8 +13,8 @@ class ModuleExercise5 : public Module
 {
     // Public methods
 public:
-    ModuleExercise5(ModuleD3D12* d3d12, ModuleResources* resources, ModuleCamera* camera, ModuleShaderDescriptors* shaderDescriptors)
-        : d3d12(d3d12), resources(resources), camera(camera), shaderDescriptors(shaderDescriptors) {
+    ModuleExercise5(ModuleD3D12* d3d12, ModuleResources* resources, ModuleCamera* camera, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* sampler)
+        : d3d12(d3d12), resources(resources), camera(camera), shaderDescriptors(shaderDescriptors), sampler(sampler) {
     }
     ~ModuleExercise5() override = default;
 
@@ -35,6 +36,7 @@ private:
     ModuleResources* resources = nullptr;
     ModuleCamera* camera = nullptr;
     ModuleShaderDescriptors* shaderDescriptors = nullptr;
+    ModuleSampler* sampler = nullptr;
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
@@ -48,4 +50,5 @@ private:
 
     bool showGrid = true;
     bool showAxis = true;
+    ModuleSampler::Type samplerType = ModuleSampler::LINEAR_WRAP;
 };

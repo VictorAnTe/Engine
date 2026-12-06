@@ -82,12 +82,13 @@ void ModuleExercise5::render()
     D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
     D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
 
-    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->getHeap() };
+    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->getHeap(), sampler->getHeap() };
 
     commandList->SetGraphicsRootSignature(rootSignature.Get());
     commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
     commandList->SetGraphicsRootDescriptorTable(1, shaderDescriptors->getGPUHandle(textureSRV));
+    commandList->SetGraphicsRootDescriptorTable(2, sampler->getGPUHandle(samplerType));
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
@@ -156,18 +157,19 @@ bool ModuleExercise5::createTexture()
 
 bool ModuleExercise5::createRootSignature()
 {
-    CD3DX12_DESCRIPTOR_RANGE tableRange;
-    tableRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0);
+    CD3DX12_DESCRIPTOR_RANGE srvRange;
+    srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
 
-    CD3DX12_ROOT_PARAMETER rootParameters[2];
+    CD3DX12_DESCRIPTOR_RANGE samplerRange;
+    samplerRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
+
+    CD3DX12_ROOT_PARAMETER rootParameters[3];
     rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
-    rootParameters[1].InitAsDescriptorTable(1, &tableRange, D3D12_SHADER_VISIBILITY_PIXEL);
-
-    CD3DX12_STATIC_SAMPLER_DESC linearWrapSampler;
-    linearWrapSampler.Init(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
+    rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+    rootParameters[2].InitAsDescriptorTable(1, &samplerRange, D3D12_SHADER_VISIBILITY_PIXEL);
 
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(_countof(rootParameters), rootParameters, 1, &linearWrapSampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    rootSignatureDesc.Init(_countof(rootParameters), rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -226,6 +228,14 @@ void ModuleExercise5::drawWindow()
         ImGui::Separator();
         ImGui::Checkbox("Show grid", &showGrid);
         ImGui::Checkbox("Show axis", &showAxis);
+
+        ImGui::Separator();
+        const char* samplerNames[ModuleSampler::COUNT] = { "Wrap + Bilinear", "Clamp + Bilinear", "Wrap + Point", "Clamp + Point" };
+        int currentSampler = samplerType;
+        if (ImGui::Combo("Sampler", &currentSampler, samplerNames, ModuleSampler::COUNT))
+        {
+            samplerType = ModuleSampler::Type(currentSampler);
+        }
 
         ImGui::Separator();
         ImGui::Text("Texture: %s", TEXTURE_FILE);
