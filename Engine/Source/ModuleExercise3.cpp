@@ -42,7 +42,7 @@ void ModuleExercise3::render()
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = d3d12->getCurrentRTVHandle();
     commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
 
-    float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
+    const float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
     commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
 
     unsigned width, height;
@@ -69,7 +69,7 @@ void ModuleExercise3::render()
 
 bool ModuleExercise3::createVertexBuffer()
 {
-    Vertex vertices[3] =
+    const Vertex vertices[3] =
     {
         { -1.0f, -1.0f, 0.0f },
         { 0.0f,  1.0f, 0.0f },
@@ -113,7 +113,7 @@ bool ModuleExercise3::createPipelineState()
     auto dataVS = DX::ReadData(L"Exercise3VS.cso");
     auto dataPS = DX::ReadData(L"Exercise3PS.cso");
 
-    D3D12_INPUT_ELEMENT_DESC inputLayout[] =
+    const D3D12_INPUT_ELEMENT_DESC inputLayout[] =
     {
         { "MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
     };

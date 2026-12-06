@@ -1,6 +1,6 @@
 # Engine_VAT
 
-3D game engine built with **DirectX 12**, developed step by step as part of the master's practical exercises. Each exercise builds on the previous one, and the ones that produce visible output are marked with a Git tag. The goal and design decisions of every exercise are documented in [EXERCISES.md](EXERCISES.md).
+3D game engine built with **DirectX 12**, developed step by step as part of the master's practical exercises. Each exercise builds on the previous one, and the ones that produce visible output are marked with a Git tag. The goal and design decisions of every exercise are documented in [EXERCISES.md](https://github.com/VictorAnTe/Engine/blob/main/EXERCISES.md).
 
 - **Author:** Víctor Andújar Terrón
 - **Repository:** https://github.com/VictorAnTe/Engine
@@ -54,6 +54,6 @@ The texture is `Assets/Textures/dog.dds` (1080 x 1066, 11 mip levels). DDS, TGA 
 
 ## License
 
-Released under the MIT License. See [LICENSE](LICENSE).
+Released under the MIT License. See [LICENSE](https://github.com/VictorAnTe/Engine/blob/main/LICENSE) (`LICENCE.md` in the release zip).
 
 The base application framework was provided as course material. Third-party libraries keep their own licenses, collected in the [Licences](Licences) folder.

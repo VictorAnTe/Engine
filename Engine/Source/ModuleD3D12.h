@@ -29,7 +29,7 @@ public:
     ID3D12Resource* getCurrentBackBuffer() const;
     D3D12_CPU_DESCRIPTOR_HANDLE getCurrentRTVHandle() const;
     D3D12_CPU_DESCRIPTOR_HANDLE getDSVHandle() const;
-    void getWindowSize(unsigned& width, unsigned& height);
+    void getWindowSize(unsigned& width, unsigned& height) const;
 
 // Private methods
 private:
@@ -62,6 +62,7 @@ private:
     ComPtr<ID3D12GraphicsCommandList> commandList;
     ComPtr<IDXGISwapChain3> swapChain;
     ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
+    UINT rtvDescriptorSize = 0;
     ComPtr<ID3D12Resource> backBuffers[FRAMES_IN_FLIGHT];
     ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap;
     ComPtr<ID3D12Resource> depthBuffer;

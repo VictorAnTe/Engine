@@ -3,6 +3,8 @@
 #include "Module.h"
 #include "ImGuiPass.h"
 
+#include <array>
+
 class ModuleD3D12;
 
 class ModuleEditor : public Module
@@ -20,11 +22,11 @@ public:
 
 private:
     void drawMainMenu();
-    void drawConsole();
+    void drawConsole() const;
     void drawConfiguration();
     void drawWindowOptions();
     void applyWindowOptions();
-    void drawHardwareInfo();
+    void drawHardwareInfo() const;
     void drawAbout();
 
 private:
@@ -38,8 +40,10 @@ private:
     bool showDemo = false;
     bool showAbout = false;
 
-    std::vector<float> fpsLog;
-    std::vector<float> msLog;
+    std::array<float, HISTORY_SIZE> fpsLog = {};
+    std::array<float, HISTORY_SIZE> msLog = {};
+    size_t historyIndex = 0;
+    size_t historyCount = 0;
 
     int windowWidth = 0;
     int windowHeight = 0;

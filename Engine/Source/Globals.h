@@ -16,10 +16,6 @@
 #include <vector>
 #include <string>
 
-#define LOG(format, ...) log(__FILE__, __LINE__, format, __VA_ARGS__);
-void log(const char file[], int line, const char* format, ...);
-const std::vector<std::string>& getLogLines();
-
 #include <wrl.h>
 #include <d3d12.h>
 #include "d3dx12.h"
@@ -40,6 +36,7 @@ using Microsoft::WRL::ComPtr;
 
 #define LOG(format, ...) log(__FILE__, __LINE__, format, __VA_ARGS__);
 void log(const char file[], int line, const char* format, ...);
+const std::vector<std::string>& getLogLines();
 
 #define FRAMES_IN_FLIGHT 3
 

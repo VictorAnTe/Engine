@@ -12,7 +12,7 @@ void ModuleExercise1::render()
     CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
     commandList->ResourceBarrier(1, &barrier);
 
-    float clearColor[] = { 1.0f, 0.0f, 0.0f, 1.0f };
+    const float clearColor[] = { 1.0f, 0.0f, 0.0f, 1.0f };
     commandList->ClearRenderTargetView(d3d12->getCurrentRTVHandle(), clearColor, 0, nullptr);
 
     barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);

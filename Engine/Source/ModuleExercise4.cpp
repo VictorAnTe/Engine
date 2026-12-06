@@ -45,7 +45,7 @@ void ModuleExercise4::render()
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = d3d12->getDSVHandle();
     commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
 
-    float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
+    const float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
     commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
     commandList->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
@@ -87,7 +87,7 @@ void ModuleExercise4::render()
 
 bool ModuleExercise4::createVertexBuffer()
 {
-    Vertex vertices[3] =
+    const Vertex vertices[3] =
     {
         { -1.0f, -1.0f, 0.0f },
         { 0.0f,  1.0f, 0.0f },
@@ -134,7 +134,7 @@ bool ModuleExercise4::createPipelineState()
     auto dataVS = DX::ReadData(L"Exercise4VS.cso");
     auto dataPS = DX::ReadData(L"Exercise4PS.cso");
 
-    D3D12_INPUT_ELEMENT_DESC inputLayout[] =
+    const D3D12_INPUT_ELEMENT_DESC inputLayout[] =
     {
         { "MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
     };

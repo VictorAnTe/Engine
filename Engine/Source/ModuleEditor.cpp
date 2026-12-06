@@ -4,6 +4,8 @@
 #include "Application.h"
 #include <shellapi.h>
 
+#include <algorithm>
+
 bool ModuleEditor::init()
 {
     imGuiPass = std::make_unique<ImGuiPass>(d3d12->getDevice(), hWnd);
@@ -96,13 +98,20 @@ void ModuleEditor::drawMainMenu()
     }
 }
 
-void ModuleEditor::drawConsole()
+void ModuleEditor::drawConsole() const
 {
     if (ImGui::Begin("Console"))
     {
-        for (const std::string& line : getLogLines())
+        const std::vector<std::string>& lines = getLogLines();
+
+        ImGuiListClipper clipper;
+        clipper.Begin(int(lines.size()));
+        while (clipper.Step())
         {
-            ImGui::TextUnformatted(line.c_str());
+            for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i)
+            {
+                ImGui::TextUnformatted(lines[i].c_str());
+            }
         }
 
         if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
@@ -115,14 +124,16 @@ void ModuleEditor::drawConsole()
 
 void ModuleEditor::drawConfiguration()
 {
-    if (fpsLog.size() == HISTORY_SIZE)
-    {
-        fpsLog.erase(fpsLog.begin());
-        msLog.erase(msLog.begin());
-    }
+    const size_t latest = historyIndex;
 
-    fpsLog.push_back(app->getFPS());
-    msLog.push_back(float(app->getElapsedMilis()));
+    fpsLog[latest] = app->getFPS();
+    msLog[latest] = float(app->getElapsedMilis());
+
+    historyIndex = (historyIndex + 1) % HISTORY_SIZE;
+    historyCount = std::min(historyCount + 1, size_t(HISTORY_SIZE));
+
+    const int count = int(historyCount);
+    const int offset = historyCount == HISTORY_SIZE ? int(historyIndex) : 0;
 
     if (ImGui::Begin("Configuration"))
     {
@@ -130,11 +141,11 @@ void ModuleEditor::drawConfiguration()
         {
             char title[25];
 
-            sprintf_s(title, 25, "Framerate %.1f", fpsLog.back());
-            ImGui::PlotHistogram("##framerate", fpsLog.data(), int(fpsLog.size()), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
+            sprintf_s(title, 25, "Framerate %.1f", fpsLog[latest]);
+            ImGui::PlotHistogram("##framerate", fpsLog.data(), count, offset, title, 0.0f, 100.0f, ImVec2(310, 100));
 
-            sprintf_s(title, 25, "Milliseconds %.1f", msLog.back());
-            ImGui::PlotHistogram("##milliseconds", msLog.data(), int(msLog.size()), 0, title, 0.0f, 40.0f, ImVec2(310, 100));
+            sprintf_s(title, 25, "Milliseconds %.1f", msLog[latest]);
+            ImGui::PlotHistogram("##milliseconds", msLog.data(), count, offset, title, 0.0f, 40.0f, ImVec2(310, 100));
         }
 
         drawWindowOptions();
@@ -233,7 +244,7 @@ void ModuleEditor::applyWindowOptions()
     SetWindowPos(hWnd, nullptr, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
-void ModuleEditor::drawHardwareInfo()
+void ModuleEditor::drawHardwareInfo() const
 {
     if (ImGui::CollapsingHeader("Hardware"))
     {

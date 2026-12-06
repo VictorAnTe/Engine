@@ -66,7 +66,7 @@ void ModuleExercise5::render()
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = d3d12->getDSVHandle();
     commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, &dsvHandle);
 
-    float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
+    const float clearColor[] = { 0.2f, 0.2f, 0.2f, 1.0f };
     commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
     commandList->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
@@ -118,7 +118,7 @@ void ModuleExercise5::render()
 
 bool ModuleExercise5::createVertexBuffer()
 {
-    Vertex vertices[6] =
+    const Vertex vertices[6] =
     {
         { Vector3(-1.0f, -1.0f, 0.0f), Vector2(-0.2f,  1.2f) },
         { Vector3(-1.0f,  1.0f, 0.0f), Vector2(-0.2f, -0.2f) },
@@ -190,7 +190,7 @@ bool ModuleExercise5::createPipelineState()
     auto dataVS = DX::ReadData(L"Exercise5VS.cso");
     auto dataPS = DX::ReadData(L"Exercise5PS.cso");
 
-    D3D12_INPUT_ELEMENT_DESC inputLayout[] =
+    const D3D12_INPUT_ELEMENT_DESC inputLayout[] =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
@@ -230,7 +230,7 @@ void ModuleExercise5::drawWindow()
         ImGui::Checkbox("Show axis", &showAxis);
 
         ImGui::Separator();
-        const char* samplerNames[ModuleSampler::COUNT] = { "Wrap + Bilinear", "Clamp + Bilinear", "Wrap + Point", "Clamp + Point" };
+        const char* const samplerNames[ModuleSampler::COUNT] = { "Wrap + Bilinear", "Clamp + Bilinear", "Wrap + Point", "Clamp + Point" };
         int currentSampler = samplerType;
         if (ImGui::Combo("Sampler", &currentSampler, samplerNames, ModuleSampler::COUNT))
         {

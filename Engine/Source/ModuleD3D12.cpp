@@ -196,12 +196,13 @@ bool ModuleD3D12::createRTVDescriptorHeap()
         return false;
     }
 
+    rtvDescriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+
     return true;
 }
 
 bool ModuleD3D12::createRenderTargetViews()
 {
-    UINT descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
 
     for (unsigned i = 0; i < FRAMES_IN_FLIGHT; ++i)
@@ -212,7 +213,7 @@ bool ModuleD3D12::createRenderTargetViews()
         }
 
         device->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtvHandle);
-        rtvHandle.Offset(1, descriptorSize);
+        rtvHandle.Offset(1, rtvDescriptorSize);
     }
 
     return true;
@@ -272,7 +273,7 @@ bool ModuleD3D12::createFence()
     return true;
 }
 
-void ModuleD3D12::getWindowSize(unsigned& width, unsigned& height)
+void ModuleD3D12::getWindowSize(unsigned& width, unsigned& height) const
 {
     RECT clientRect;
     GetClientRect(hWnd, &clientRect);
@@ -358,9 +359,7 @@ ID3D12Resource* ModuleD3D12::getCurrentBackBuffer() const
 
 D3D12_CPU_DESCRIPTOR_HANDLE ModuleD3D12::getCurrentRTVHandle() const
 {
-    UINT descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-
-    return CD3DX12_CPU_DESCRIPTOR_HANDLE(rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(), swapChain->GetCurrentBackBufferIndex(), descriptorSize);
+    return CD3DX12_CPU_DESCRIPTOR_HANDLE(rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(), swapChain->GetCurrentBackBufferIndex(), rtvDescriptorSize);
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE ModuleD3D12::getDSVHandle() const

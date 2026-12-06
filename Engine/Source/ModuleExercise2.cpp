@@ -4,7 +4,7 @@
 
 bool ModuleExercise2::init()
 {
-    float vertices[] =
+    const float vertices[] =
     {
         -0.5f, -0.5f, 0.0f,
         -0.5f,  0.5f, 0.0f,
@@ -12,7 +12,7 @@ bool ModuleExercise2::init()
          0.5f, -0.5f, 0.0f
     };
 
-    uint16_t indices[] = { 0, 1, 2, 0, 2, 3 };
+    const uint16_t indices[] = { 0, 1, 2, 0, 2, 3 };
 
     vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices));
     if (!vertexBuffer)
