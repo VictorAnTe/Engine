@@ -6,6 +6,7 @@
 #include "ModuleEditor.h"
 #include "ModuleCamera.h"
 #include "ModuleShaderDescriptors.h"
+#include "ModuleSampler.h"
 
 #include "ModuleExercise1.h"
 #include "ModuleExercise2.h"
@@ -29,6 +30,9 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     ModuleShaderDescriptors* shaderDescriptors = new ModuleShaderDescriptors(d3d12);
     modules.push_back(shaderDescriptors);
+
+    ModuleSampler* sampler = new ModuleSampler(d3d12);
+    modules.push_back(sampler);
 
     bool editor = false;
 
