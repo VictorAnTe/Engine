@@ -11,7 +11,7 @@ The current version (`v1.0`) shows a textured quad centred on the origin, togeth
 
 ### How to run
 
-- **Release build:** run `EngineVAT.exe`. With no arguments it starts the assignment scene (`Exercise5`) together with the editor. The `.exe` must stay next to the `.cso` shader files and the `Assets` folder.
+- **Release build:** run `EngineVAT.exe`. With no arguments it starts the assignment scene (`Exercise5`) together with the editor. The `.exe` must stay next to the `.cso` shader files and the `Assets` folder. It needs the Microsoft Visual C++ Redistributable (x64), which is installed with Visual Studio and is also available from Microsoft.
 - **From Visual Studio 2022:** open `Engine/Source/Engine.sln`, select `x64` and press F5. The working directory is already set to the `Game` folder in the project, and with no **Command Arguments** the assignment scene starts. To run an earlier exercise, set its name as argument (for example `Exercise4 Editor`).
 
 ### Camera controls
