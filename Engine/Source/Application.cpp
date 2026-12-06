@@ -48,7 +48,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
         }
         if (wcscmp(argv[i], L"Exercise5") == 0)
         {
-            modules.push_back(new ModuleExercise5(d3d12, resources));
+            modules.push_back(new ModuleExercise5(d3d12, resources, camera));
         }
         if (wcscmp(argv[i], L"Editor") == 0)
         {

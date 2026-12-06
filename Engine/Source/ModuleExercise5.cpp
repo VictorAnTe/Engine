@@ -2,6 +2,7 @@
 #include "ModuleExercise5.h"
 #include "ModuleResources.h"
 #include "ModuleD3D12.h"
+#include "ModuleCamera.h"
 #include "ReadData.h"
 
 namespace
@@ -30,6 +31,8 @@ bool ModuleExercise5::init()
         return false;
     }
 
+    camera->setFocus(Vector3::Zero, Vector2(1.0f, 1.0f).Length());
+
     debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());
 
     return true;
@@ -57,10 +60,8 @@ void ModuleExercise5::render()
     d3d12->getWindowSize(width, height);
 
     Matrix model = Matrix::Identity;
-    Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
-    float aspect = float(width) / float(height);
-    float fov = DirectX::XM_PIDIV4;
-    Matrix proj = Matrix::CreatePerspectiveFieldOfView(fov, aspect, 0.1f, 1000.0f);
+    const Matrix& view = camera->getView();
+    const Matrix& proj = camera->getProj();
 
     Matrix mvp = (model * view * proj).Transpose();
 

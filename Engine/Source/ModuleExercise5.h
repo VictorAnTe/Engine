@@ -5,12 +5,13 @@
 
 class ModuleD3D12;
 class ModuleResources;
+class ModuleCamera;
 
 class ModuleExercise5 : public Module
 {
 // Public methods
 public:
-    ModuleExercise5(ModuleD3D12* d3d12, ModuleResources* resources) : d3d12(d3d12), resources(resources) {}
+    ModuleExercise5(ModuleD3D12* d3d12, ModuleResources* resources, ModuleCamera* camera) : d3d12(d3d12), resources(resources), camera(camera) {}
     ~ModuleExercise5() override = default;
 
     bool init() override;
@@ -27,6 +28,7 @@ private:
 private:
     ModuleD3D12* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
+    ModuleCamera* camera = nullptr;
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
