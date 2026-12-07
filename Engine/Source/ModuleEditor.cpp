@@ -68,6 +68,13 @@ void ModuleEditor::postRender()
         applyWindowOptions();
         windowChanged = false;
     }
+
+    if (pendingUrl != nullptr)
+    {
+        const char* url = pendingUrl;
+        pendingUrl = nullptr;
+        ShellExecuteA(nullptr, "open", url, nullptr, nullptr, SW_SHOWNORMAL);
+    }
 }
 
 void ModuleEditor::drawMainMenu()
@@ -80,12 +87,12 @@ void ModuleEditor::drawMainMenu()
 
             if (ImGui::MenuItem("Documentation"))
             {
-                ShellExecuteA(nullptr, "open", "https://github.com/VictorAnTe/Engine", nullptr, nullptr, SW_SHOWNORMAL);
+                pendingUrl = "https://github.com/VictorAnTe/Engine";
             }
 
             if (ImGui::MenuItem("Report a bug"))
             {
-                ShellExecuteA(nullptr, "open", "https://github.com/VictorAnTe/Engine/issues", nullptr, nullptr, SW_SHOWNORMAL);
+                pendingUrl = "https://github.com/VictorAnTe/Engine/issues";
             }
 
             ImGui::Separator();

@@ -50,5 +50,6 @@ private:
     bool fullscreen = false;
     bool resizable = true;
     bool windowChanged = false;
+    const char* pendingUrl = nullptr;
     WINDOWPLACEMENT windowPlacement = { sizeof(WINDOWPLACEMENT) };
 };
