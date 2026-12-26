@@ -42,7 +42,7 @@ bool ModuleCamera::init()
     rotationSpeed = DEFAULT_ROTATION_SPEED;
     backgroundColor = DEFAULT_BACKGROUND_COLOR;
 
-    Mouse::State mouse = Mouse::Get().GetState();
+    const Mouse::State mouse = Mouse::Get().GetState();
     previousMouseX = mouse.x;
     previousMouseY = mouse.y;
     previousWheel = mouse.scrollWheelValue;
@@ -54,22 +54,22 @@ bool ModuleCamera::init()
 
 void ModuleCamera::update()
 {
-    Mouse::State mouse = Mouse::Get().GetState();
-    Keyboard::State keys = Keyboard::Get().GetState();
+    const Mouse::State mouse = Mouse::Get().GetState();
+    const Keyboard::State keys = Keyboard::Get().GetState();
 
-    float deltaX = float(mouse.x - previousMouseX);
-    float deltaY = float(mouse.y - previousMouseY);
-    int wheelDelta = mouse.scrollWheelValue - previousWheel;
+    const float deltaX = float(mouse.x - previousMouseX);
+    const float deltaY = float(mouse.y - previousMouseY);
+    const int wheelDelta = mouse.scrollWheelValue - previousWheel;
 
     previousMouseX = mouse.x;
     previousMouseY = mouse.y;
     previousWheel = mouse.scrollWheelValue;
 
-    bool imGuiMouse = ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse;
-    bool imGuiKeyboard = ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard;
-    bool alt = keys.LeftAlt || keys.RightAlt;
+    const bool imGuiMouse = ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse;
+    const bool imGuiKeyboard = ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard;
+    const bool alt = keys.LeftAlt || keys.RightAlt;
 
-    float deltaTime = float(app->getElapsedMilis()) * 0.001f;
+    const float deltaTime = float(app->getElapsedMilis()) * 0.001f;
 
     if (!imGuiMouse)
     {
@@ -124,7 +124,7 @@ void ModuleCamera::setPosition(const Vector3& newPosition)
 
 void ModuleCamera::setOrientation(const Vector3& newFront, const Vector3& newUp)
 {
-    Vector3 newRight = newFront.Cross(newUp);
+    const Vector3 newRight = newFront.Cross(newUp);
     if (newRight.LengthSquared() < MIN_LENGTH)
     {
         return;
@@ -139,8 +139,8 @@ void ModuleCamera::setOrientation(const Vector3& newFront, const Vector3& newUp)
 
 void ModuleCamera::lookAt(float x, float y, float z)
 {
-    Vector3 direction = Vector3(x, y, z) - position;
-    float length = direction.Length();
+    const Vector3 direction = Vector3(x, y, z) - position;
+    const float length = direction.Length();
     if (length < MIN_LENGTH)
     {
         return;
@@ -157,7 +157,7 @@ void ModuleCamera::setVerticalFOV(float fov)
 
 void ModuleCamera::setHorizontalFOV(float fov)
 {
-    float horizontal = std::clamp(fov, MIN_FOV, MAX_FOV);
+    const float horizontal = std::clamp(fov, MIN_FOV, MAX_FOV);
     setVerticalFOV(2.0f * std::atan(std::tan(horizontal * 0.5f) / getAspectRatio()));
 }
 
@@ -189,8 +189,8 @@ float ModuleCamera::getHorizontalFOV() const
 
 void ModuleCamera::freeLook(float deltaX, float deltaY)
 {
-    float currentPitch = std::asin(std::clamp(front.y, -1.0f, 1.0f));
-    float newPitch = std::clamp(currentPitch - deltaY * rotationSpeed, -MAX_PITCH, MAX_PITCH);
+    const float currentPitch = std::asin(std::clamp(front.y, -1.0f, 1.0f));
+    const float newPitch = std::clamp(currentPitch - deltaY * rotationSpeed, -MAX_PITCH, MAX_PITCH);
 
     rotate(Quaternion::CreateFromAxisAngle(right, newPitch - currentPitch));
     rotate(Quaternion::CreateFromAxisAngle(Vector3::Up, -deltaX * rotationSpeed));
@@ -254,14 +254,14 @@ void ModuleCamera::pan(float deltaX, float deltaY)
     unsigned width, height;
     d3d12->getWindowSize(width, height);
 
-    float unitsPerPixel = 2.0f * distance * std::tan(verticalFOV * 0.5f) / float(height);
+    const float unitsPerPixel = 2.0f * distance * std::tan(verticalFOV * 0.5f) / float(height);
 
     position += (up * deltaY - right * deltaX) * unitsPerPixel;
 }
 
 void ModuleCamera::orbit(float deltaX, float deltaY)
 {
-    Vector3 target = position + front * distance;
+    const Vector3 target = position + front * distance;
 
     freeLook(deltaX, deltaY);
 
@@ -270,7 +270,7 @@ void ModuleCamera::orbit(float deltaX, float deltaY)
 
 void ModuleCamera::zoom(float amount)
 {
-    Vector3 target = position + front * distance;
+    const Vector3 target = position + front * distance;
 
     distance = std::max(distance - amount, MIN_DISTANCE);
 
