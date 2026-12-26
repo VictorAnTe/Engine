@@ -17,6 +17,19 @@ public:
 
     void setFocus(const Vector3& center, float radius);
 
+    void setVerticalFOV(float fov);
+    void setHorizontalFOV(float fov);
+    void setPlaneDistances(float nearDistance, float farDistance);
+    void setMoveSpeed(float speed);
+    void setRotationSpeed(float speed);
+
+    float getVerticalFOV() const { return verticalFOV; }
+    float getHorizontalFOV() const;
+    float getNearPlane() const { return nearPlane; }
+    float getFarPlane() const { return farPlane; }
+    float getMoveSpeed() const { return moveSpeed; }
+    float getRotationSpeed() const { return rotationSpeed; }
+
     const Matrix& getView() const { return view; }
     const Matrix& getProj() const { return proj; }
 
@@ -28,6 +41,7 @@ private:
     void zoom(int wheelDelta);
     void focus();
     void updateMatrices();
+    float getAspectRatio() const;
 
     // Private variables
 private:
@@ -37,6 +51,12 @@ private:
     float distance = 0.0f;
     float yaw = 0.0f;
     float pitch = 0.0f;
+
+    float verticalFOV = 0.0f;
+    float nearPlane = 0.0f;
+    float farPlane = 0.0f;
+    float moveSpeed = 0.0f;
+    float rotationSpeed = 0.0f;
 
     Vector3 focusCenter = Vector3::Zero;
     float focusRadius = 1.0f;
