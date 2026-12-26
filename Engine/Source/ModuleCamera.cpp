@@ -25,17 +25,13 @@ namespace
     const float ZOOM_SPEED = 1.0f;
     const float MIN_DISTANCE = 0.1f;
     const float MAX_PITCH = DirectX::XM_PIDIV2 - 0.01f;
+    const float MIN_LENGTH = 1e-6f;
 }
 
 bool ModuleCamera::init()
 {
-    position = Vector3(0.0f, 10.0f, 10.0f);
-    front = Vector3(0.0f, -1.0f, -1.0f);
-    front.Normalize();
-    up = Vector3(0.0f, 1.0f, -1.0f);
-    up.Normalize();
-    right = front.Cross(up);
-    distance = position.Length();
+    setPosition(Vector3(0.0f, 10.0f, 10.0f));
+    lookAt(0.0f, 0.0f, 0.0f);
 
     verticalFOV = DEFAULT_VERTICAL_FOV;
     nearPlane = DEFAULT_NEAR_PLANE;
@@ -105,6 +101,39 @@ void ModuleCamera::setFocus(const Vector3& center, float radius)
 {
     focusCenter = center;
     focusRadius = radius;
+}
+
+void ModuleCamera::setPosition(const Vector3& newPosition)
+{
+    position = newPosition;
+}
+
+void ModuleCamera::setOrientation(const Vector3& newFront, const Vector3& newUp)
+{
+    Vector3 newRight = newFront.Cross(newUp);
+    if (newRight.LengthSquared() < MIN_LENGTH)
+    {
+        return;
+    }
+
+    front = newFront;
+    front.Normalize();
+    right = newRight;
+    right.Normalize();
+    up = right.Cross(front);
+}
+
+void ModuleCamera::lookAt(float x, float y, float z)
+{
+    Vector3 direction = Vector3(x, y, z) - position;
+    float length = direction.Length();
+    if (length < MIN_LENGTH)
+    {
+        return;
+    }
+
+    setOrientation(direction, Vector3::Up);
+    distance = length;
 }
 
 void ModuleCamera::setVerticalFOV(float fov)

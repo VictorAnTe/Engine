@@ -17,12 +17,17 @@ public:
 
     void setFocus(const Vector3& center, float radius);
 
+    void setPosition(const Vector3& newPosition);
+    void setOrientation(const Vector3& newFront, const Vector3& newUp);
+    void lookAt(float x, float y, float z);
+
     void setVerticalFOV(float fov);
     void setHorizontalFOV(float fov);
     void setPlaneDistances(float nearDistance, float farDistance);
     void setMoveSpeed(float speed);
     void setRotationSpeed(float speed);
 
+    const Vector3& getPosition() const { return position; }
     float getVerticalFOV() const { return verticalFOV; }
     float getHorizontalFOV() const;
     float getNearPlane() const { return nearPlane; }
