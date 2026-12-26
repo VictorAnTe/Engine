@@ -29,10 +29,13 @@ namespace
 
 bool ModuleCamera::init()
 {
-    target = Vector3::Zero;
-    distance = Vector3(0.0f, 10.0f, 10.0f).Length();
-    yaw = 0.0f;
-    pitch = -DirectX::XM_PIDIV4;
+    position = Vector3(0.0f, 10.0f, 10.0f);
+    front = Vector3(0.0f, -1.0f, -1.0f);
+    front.Normalize();
+    up = Vector3(0.0f, 1.0f, -1.0f);
+    up.Normalize();
+    right = front.Cross(up);
+    distance = position.Length();
 
     verticalFOV = DEFAULT_VERTICAL_FOV;
     nearPlane = DEFAULT_NEAR_PLANE;
@@ -138,35 +141,47 @@ float ModuleCamera::getHorizontalFOV() const
 
 void ModuleCamera::freeLook(float deltaX, float deltaY)
 {
-    Vector3 position = target - Matrix::CreateFromYawPitchRoll(yaw, pitch, 0.0f).Forward() * distance;
+    float currentPitch = std::asin(std::clamp(front.y, -1.0f, 1.0f));
+    float newPitch = std::clamp(currentPitch - deltaY * rotationSpeed, -MAX_PITCH, MAX_PITCH);
 
-    yaw -= deltaX * rotationSpeed;
-    pitch = std::clamp(pitch - deltaY * rotationSpeed, -MAX_PITCH, MAX_PITCH);
+    rotate(Quaternion::CreateFromAxisAngle(right, newPitch - currentPitch));
+    rotate(Quaternion::CreateFromAxisAngle(Vector3::Up, -deltaX * rotationSpeed));
+}
 
-    target = position + Matrix::CreateFromYawPitchRoll(yaw, pitch, 0.0f).Forward() * distance;
+void ModuleCamera::rotate(const Quaternion& rotationDelta)
+{
+    Vector3 oldFront;
+    front.Normalize(oldFront);
+    front = Vector3::Transform(oldFront, rotationDelta);
+
+    Vector3 oldUp;
+    up.Normalize(oldUp);
+    up = Vector3::Transform(oldUp, rotationDelta);
+
+    right = front.Cross(up);
+    right.Normalize();
+    up = right.Cross(front);
 }
 
 void ModuleCamera::move(const Keyboard::State& keys, float deltaTime)
 {
-    Matrix rotation = Matrix::CreateFromYawPitchRoll(yaw, pitch, 0.0f);
-
     Vector3 direction = Vector3::Zero;
 
     if (keys.W)
     {
-        direction += rotation.Forward();
+        direction += front;
     }
     if (keys.S)
     {
-        direction -= rotation.Forward();
+        direction -= front;
     }
     if (keys.D)
     {
-        direction += rotation.Right();
+        direction += right;
     }
     if (keys.A)
     {
-        direction -= rotation.Right();
+        direction -= right;
     }
 
     float speed = moveSpeed;
@@ -175,30 +190,36 @@ void ModuleCamera::move(const Keyboard::State& keys, float deltaTime)
         speed *= 2.0f;
     }
 
-    target += direction * speed * deltaTime;
+    position += direction * speed * deltaTime;
 }
 
 void ModuleCamera::orbit(float deltaX, float deltaY)
 {
-    yaw -= deltaX * rotationSpeed;
-    pitch = std::clamp(pitch - deltaY * rotationSpeed, -MAX_PITCH, MAX_PITCH);
+    Vector3 target = position + front * distance;
+
+    freeLook(deltaX, deltaY);
+
+    position = target - front * distance;
 }
 
 void ModuleCamera::zoom(int wheelDelta)
 {
+    Vector3 target = position + front * distance;
+
     distance = std::max(distance - float(wheelDelta) / float(WHEEL_DELTA) * ZOOM_SPEED, MIN_DISTANCE);
+
+    position = target - front * distance;
 }
 
 void ModuleCamera::focus()
 {
-    target = focusCenter;
     distance = focusRadius / std::sin(verticalFOV * 0.5f);
+    position = focusCenter - front * distance;
 }
 
 void ModuleCamera::updateMatrices()
 {
-    Vector3 position = target - Matrix::CreateFromYawPitchRoll(yaw, pitch, 0.0f).Forward() * distance;
-    view = Matrix::CreateLookAt(position, target, Vector3::Up);
+    view = Matrix::CreateWorld(position, front, up).Invert();
     proj = Matrix::CreatePerspectiveFieldOfView(verticalFOV, getAspectRatio(), nearPlane, farPlane);
 }
 

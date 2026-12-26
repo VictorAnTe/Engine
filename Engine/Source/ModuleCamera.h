@@ -36,6 +36,7 @@ public:
     // Private methods
 private:
     void freeLook(float deltaX, float deltaY);
+    void rotate(const Quaternion& rotationDelta);
     void move(const Keyboard::State& keys, float deltaTime);
     void orbit(float deltaX, float deltaY);
     void zoom(int wheelDelta);
@@ -47,10 +48,11 @@ private:
 private:
     ModuleD3D12* d3d12 = nullptr;
 
-    Vector3 target = Vector3::Zero;
+    Vector3 position = Vector3::Zero;
+    Vector3 front = Vector3::Forward;
+    Vector3 up = Vector3::Up;
+    Vector3 right = Vector3::Right;
     float distance = 0.0f;
-    float yaw = 0.0f;
-    float pitch = 0.0f;
 
     float verticalFOV = 0.0f;
     float nearPlane = 0.0f;
