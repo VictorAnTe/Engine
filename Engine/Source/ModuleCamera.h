@@ -31,6 +31,7 @@ public:
     const Vector3& getPosition() const { return position; }
     float getVerticalFOV() const { return verticalFOV; }
     float getHorizontalFOV() const;
+    float getAspectRatio() const;
     float getNearPlane() const { return nearPlane; }
     float getFarPlane() const { return farPlane; }
     float getMoveSpeed() const { return moveSpeed; }
@@ -50,7 +51,6 @@ private:
     void zoom(float amount);
     void focus();
     void updateMatrices();
-    float getAspectRatio() const;
 
     // Private variables
 private:

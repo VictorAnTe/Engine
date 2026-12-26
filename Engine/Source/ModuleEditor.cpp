@@ -1,6 +1,7 @@
 #include "Globals.h"
 #include "ModuleEditor.h"
 #include "ModuleD3D12.h"
+#include "ModuleCamera.h"
 #include "Application.h"
 #include <shellapi.h>
 
@@ -156,6 +157,7 @@ void ModuleEditor::drawConfiguration()
         }
 
         drawWindowOptions();
+        drawCameraOptions();
         drawHardwareInfo();
     }
     ImGui::End();
@@ -249,6 +251,67 @@ void ModuleEditor::applyWindowOptions()
     OffsetRect(&rect, current.left - rect.left, current.top - rect.top);
 
     SetWindowPos(hWnd, nullptr, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+void ModuleEditor::drawCameraOptions()
+{
+    if (ImGui::CollapsingHeader("Camera"))
+    {
+        Vector3 position = camera->getPosition();
+        if (ImGui::DragFloat3("Position", &position.x, 0.1f))
+        {
+            camera->setPosition(position);
+        }
+
+        ImGui::Separator();
+
+        float verticalFOV = camera->getVerticalFOV();
+        if (ImGui::SliderAngle("Vertical FOV", &verticalFOV, 1.0f, 179.0f))
+        {
+            camera->setVerticalFOV(verticalFOV);
+        }
+
+        float horizontalFOV = camera->getHorizontalFOV();
+        if (ImGui::SliderAngle("Horizontal FOV", &horizontalFOV, 1.0f, 179.0f))
+        {
+            camera->setHorizontalFOV(horizontalFOV);
+        }
+
+        ImGui::Text("Aspect ratio: %.3f", camera->getAspectRatio());
+
+        float nearPlane = camera->getNearPlane();
+        float farPlane = camera->getFarPlane();
+        if (ImGui::DragFloat("Near plane", &nearPlane, 0.01f, 0.01f, farPlane, "%.2f"))
+        {
+            camera->setPlaneDistances(nearPlane, farPlane);
+        }
+        if (ImGui::DragFloat("Far plane", &farPlane, 1.0f, nearPlane, 10000.0f, "%.1f"))
+        {
+            camera->setPlaneDistances(nearPlane, farPlane);
+        }
+
+        ImGui::Separator();
+
+        float moveSpeed = camera->getMoveSpeed();
+        if (ImGui::DragFloat("Move speed", &moveSpeed, 0.1f, 0.0f, 100.0f, "%.1f"))
+        {
+            camera->setMoveSpeed(moveSpeed);
+        }
+
+        float rotationSpeed = camera->getRotationSpeed();
+        if (ImGui::DragFloat("Rotation speed", &rotationSpeed, 0.0001f, 0.0f, 0.05f, "%.4f"))
+        {
+            camera->setRotationSpeed(rotationSpeed);
+        }
+
+        ImGui::Separator();
+
+        Color backgroundColor = camera->getBackgroundColor();
+        if (ImGui::ColorEdit3("Background", &backgroundColor.x))
+        {
+            camera->setBackgroundColor(backgroundColor);
+        }
+    }
 }
 
 void ModuleEditor::drawHardwareInfo() const

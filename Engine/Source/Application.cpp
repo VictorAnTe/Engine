@@ -72,7 +72,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     if (editor)
     {
-        modules.push_back(new ModuleEditor(d3d12, (HWND)hWnd));
+        modules.push_back(new ModuleEditor(d3d12, camera, (HWND)hWnd));
     }
 }
 
