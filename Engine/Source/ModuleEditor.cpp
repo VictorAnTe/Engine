@@ -33,6 +33,11 @@ void ModuleEditor::preRender()
         ImGui::ShowDemoWindow(&showDemo);
     }
 
+    if (showControls)
+    {
+        drawControls();
+    }
+
     if (showAbout)
     {
         drawAbout();
@@ -86,6 +91,7 @@ void ModuleEditor::drawMainMenu()
         if (ImGui::BeginMenu("Help"))
         {
             ImGui::MenuItem("Gui Demo", nullptr, &showDemo);
+            ImGui::MenuItem("Controls", nullptr, &showControls);
 
             if (ImGui::MenuItem("Documentation"))
             {
@@ -382,6 +388,51 @@ void ModuleEditor::drawHardwareInfo() const
         ImGui::Text("VRAM Available: %.1f MB", float(memoryInfo.AvailableForReservation) / megabyte);
         ImGui::Text("VRAM Reserved: %.1f MB", float(memoryInfo.CurrentReservation) / megabyte);
     }
+}
+
+void ModuleEditor::drawControls()
+{
+    if (ImGui::Begin("Controls", &showControls, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        struct Control
+        {
+            const char* input;
+            const char* action;
+        };
+
+        const Control controls[] =
+        {
+            { "Right mouse + drag", "Look around" },
+            { "Right mouse + W / S", "Move forward / backward" },
+            { "Right mouse + A / D", "Move left / right" },
+            { "Right mouse + E / Q", "Move up / down" },
+            { "Shift (while moving)", "Move twice as fast" },
+            { "Middle mouse + drag", "Pan" },
+            { "Alt + left mouse + drag", "Orbit around the pivot" },
+            { "Alt + right mouse + drag", "Zoom" },
+            { "Mouse wheel", "Zoom" },
+            { "F", "Focus on the quad" }
+        };
+
+        if (ImGui::BeginTable("##controls", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
+        {
+            ImGui::TableSetupColumn("Input");
+            ImGui::TableSetupColumn("Action");
+            ImGui::TableHeadersRow();
+
+            for (const Control& control : controls)
+            {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextUnformatted(control.input);
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextUnformatted(control.action);
+            }
+
+            ImGui::EndTable();
+        }
+    }
+    ImGui::End();
 }
 
 void ModuleEditor::drawAbout()

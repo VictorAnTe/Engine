@@ -29,6 +29,7 @@ private:
     void applyWindowOptions();
     void drawCameraOptions();
     void drawHardwareInfo() const;
+    void drawControls();
     void drawAbout();
 
 private:
@@ -41,6 +42,7 @@ private:
     std::unique_ptr<ImGuiPass> imGuiPass;
 
     bool showDemo = false;
+    bool showControls = false;
     bool showAbout = false;
 
     std::array<float, HISTORY_SIZE> fpsLog = {};
