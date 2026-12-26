@@ -7,6 +7,8 @@
 
 namespace
 {
+    constexpr const char* MODEL_FILE = "Assets/Models/Duck/Duck.gltf";
+
     const float AXIS_LENGTH = 1.0f;
     const float AXIS_ARROW_SIZE = 0.1f;
     const float AXIS_LABEL_DISTANCE = 1.15f;
@@ -16,6 +18,11 @@ namespace
 
 bool ModuleExercise6::init()
 {
+    if (!loadModel())
+    {
+        return false;
+    }
+
     camera->setFocus(Vector3::Zero, FOCUS_RADIUS);
 
     const UINT textDescriptor = shaderDescriptors->allocateDescriptor();
@@ -83,6 +90,11 @@ void ModuleExercise6::render()
 
     ID3D12CommandList* commandLists[] = { commandList };
     d3d12->getCommandQueue()->ExecuteCommandLists(1, commandLists);
+}
+
+bool ModuleExercise6::loadModel()
+{
+    return model.load(MODEL_FILE);
 }
 
 void ModuleExercise6::drawWindow()

@@ -2,6 +2,7 @@
 
 #include "Module.h"
 #include "DebugDrawPass.h"
+#include "Model.h"
 
 class ModuleD3D12;
 class ModuleResources;
@@ -24,6 +25,7 @@ public:
 
     // Private methods
 private:
+    bool loadModel();
     void drawWindow();
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
@@ -34,6 +36,8 @@ private:
     ModuleCamera* camera = nullptr;
     ModuleShaderDescriptors* shaderDescriptors = nullptr;
     ModuleSampler* sampler = nullptr;
+
+    Model model;
 
     std::unique_ptr<DebugDrawPass> debugDraw;
 

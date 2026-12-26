@@ -177,6 +177,7 @@
     <ClInclude Include="3rdParty\ImGuizmo\ImGuizmo.h" />
     <ClInclude Include="Application.h" />
     <ClInclude Include="GltfUtils.h" />
+    <ClInclude Include="Model.h" />
     <ClInclude Include="ModuleCamera.h" />
     <ClInclude Include="ModuleD3D12.h" />
     <ClInclude Include="DebugDrawPass.h" />
@@ -269,6 +270,7 @@
     </ClCompile>
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="GltfUtils.cpp" />
+    <ClCompile Include="Model.cpp" />
     <ClCompile Include="ModuleCamera.cpp" />
     <ClCompile Include="ModuleD3D12.cpp" />
     <ClCompile Include="DebugDrawPass.cpp">
