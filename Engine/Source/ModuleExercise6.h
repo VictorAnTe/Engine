@@ -1,0 +1,42 @@
+#pragma once
+
+#include "Module.h"
+#include "DebugDrawPass.h"
+
+class ModuleD3D12;
+class ModuleResources;
+class ModuleCamera;
+class ModuleShaderDescriptors;
+class ModuleSampler;
+
+class ModuleExercise6 : public Module
+{
+    // Public methods
+public:
+    ModuleExercise6(ModuleD3D12* d3d12, ModuleResources* resources, ModuleCamera* camera, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* sampler)
+        : d3d12(d3d12), resources(resources), camera(camera), shaderDescriptors(shaderDescriptors), sampler(sampler) {
+    }
+    ~ModuleExercise6() override = default;
+
+    bool init() override;
+    bool cleanUp() override;
+    void render() override;
+
+    // Private methods
+private:
+    void drawWindow();
+    void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
+
+    // Private variables
+private:
+    ModuleD3D12* d3d12 = nullptr;
+    ModuleResources* resources = nullptr;
+    ModuleCamera* camera = nullptr;
+    ModuleShaderDescriptors* shaderDescriptors = nullptr;
+    ModuleSampler* sampler = nullptr;
+
+    std::unique_ptr<DebugDrawPass> debugDraw;
+
+    bool showGrid = true;
+    bool showAxis = true;
+};
