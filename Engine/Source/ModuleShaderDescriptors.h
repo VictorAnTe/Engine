@@ -15,6 +15,7 @@ public:
     bool cleanUp() override;
 
     UINT createSRV(ID3D12Resource* resource);
+    UINT createNullTexture2DSRV();
     UINT allocateDescriptor();
     void reset();
 
