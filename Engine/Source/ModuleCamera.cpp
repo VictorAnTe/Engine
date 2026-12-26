@@ -212,6 +212,14 @@ void ModuleCamera::move(const Keyboard::State& keys, float deltaTime)
     {
         direction -= right;
     }
+    if (keys.E)
+    {
+        direction += Vector3::Up;
+    }
+    if (keys.Q)
+    {
+        direction -= Vector3::Up;
+    }
 
     float speed = moveSpeed;
     if (keys.LeftShift || keys.RightShift)
