@@ -3,6 +3,7 @@
 #include "ModuleD3D12.h"
 #include "ModuleCamera.h"
 #include "Application.h"
+#include "DirectXTex.h"
 #include <shellapi.h>
 
 #include <algorithm>
@@ -396,7 +397,10 @@ void ModuleEditor::drawAbout()
         ImGui::Text("Libraries:");
         ImGui::BulletText("Dear ImGui %s (docking branch)", IMGUI_VERSION);
         ImGui::BulletText("DirectX 12 (feature level 12_0, Shader Model 6.5)");
+        ImGui::BulletText("DirectX-Headers (d3dx12.h)");
         ImGui::BulletText("DirectX Tool Kit (SimpleMath, Keyboard, Mouse, GamePad)");
+        ImGui::BulletText("DirectXTex %d", DIRECTX_TEX_VERSION);
+        ImGui::BulletText("debug_draw (Guilherme Lampert)");
         ImGui::BulletText("WinPixEventRuntime 1.0.240308001");
 
         ImGui::Separator();
