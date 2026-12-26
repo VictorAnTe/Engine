@@ -1,6 +1,6 @@
 # Engine_VAT
 
-3D game engine built with **DirectX 12**, developed step by step as part of the master's practical exercises. Each exercise builds on the previous one, and the ones that produce visible output are marked with a Git tag. The goal and design decisions of every exercise are documented in [EXERCISES.md](https://github.com/VictorAnTe/Engine/blob/main/EXERCISES.md).
+3D game engine built with **DirectX 12**, developed step by step as part of the master's practical exercises. Each exercise builds on the previous one, and the ones that produce visible output are marked with a Git tag. The goal and design decisions of every exercise are documented in [EXERCISES.md](https://github.com/VictorAnTe/Engine/blob/main/Exercises.md).
 
 - **Author:** Víctor Andújar Terrón
 - **Repository:** https://github.com/VictorAnTe/Engine
