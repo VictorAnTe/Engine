@@ -1,0 +1,14 @@
+Box, Box Interleaved and Box Textured glTF models (Engine/Game/Assets/Models)
+Copyright 2017 Cesium. The files are unmodified.
+
+Sources:
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Box
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoxInterleaved
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoxTextured
+
+Licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+The texture of Box Textured shows the Cesium logo (copyright 2015 Cesium), which is a
+trademark of its owner and is not covered by the license above:
+https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/LICENSES/LicenseRef-LegalMark-Cesium.txt
