@@ -43,6 +43,7 @@ private:
     void freeLook(float deltaX, float deltaY);
     void rotate(const Quaternion& rotationDelta);
     void move(const Keyboard::State& keys, float deltaTime);
+    void pan(float deltaX, float deltaY);
     void orbit(float deltaX, float deltaY);
     void zoom(int wheelDelta);
     void focus();

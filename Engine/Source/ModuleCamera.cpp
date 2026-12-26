@@ -82,6 +82,10 @@ void ModuleCamera::update()
         {
             orbit(deltaX, deltaY);
         }
+        else if (mouse.middleButton)
+        {
+            pan(deltaX, deltaY);
+        }
 
         if (wheelDelta != 0)
         {
@@ -228,6 +232,16 @@ void ModuleCamera::move(const Keyboard::State& keys, float deltaTime)
     }
 
     position += direction * speed * deltaTime;
+}
+
+void ModuleCamera::pan(float deltaX, float deltaY)
+{
+    unsigned width, height;
+    d3d12->getWindowSize(width, height);
+
+    float unitsPerPixel = 2.0f * distance * std::tan(verticalFOV * 0.5f) / float(height);
+
+    position += (up * deltaY - right * deltaX) * unitsPerPixel;
 }
 
 void ModuleCamera::orbit(float deltaX, float deltaY)
