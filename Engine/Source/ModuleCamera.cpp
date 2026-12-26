@@ -22,7 +22,8 @@ namespace
     const float MIN_NEAR_PLANE = 0.01f;
     const float MIN_PLANE_GAP = 0.01f;
 
-    const float ZOOM_SPEED = 1.0f;
+    const float WHEEL_ZOOM_SPEED = 1.0f;
+    const float DRAG_ZOOM_SPEED = 0.01f;
     const float MIN_DISTANCE = 0.1f;
     const float MAX_PITCH = DirectX::XM_PIDIV2 - 0.01f;
     const float MIN_LENGTH = 1e-6f;
@@ -64,12 +65,18 @@ void ModuleCamera::update()
 
     bool imGuiMouse = ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse;
     bool imGuiKeyboard = ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard;
+    bool alt = keys.LeftAlt || keys.RightAlt;
 
     float deltaTime = float(app->getElapsedMilis()) * 0.001f;
 
     if (!imGuiMouse)
     {
-        if (mouse.rightButton)
+        if (mouse.rightButton && alt)
+        {
+            const float zoomAmount = (deltaX - deltaY) * distance * DRAG_ZOOM_SPEED;
+            zoom(zoomAmount);
+        }
+        else if (mouse.rightButton)
         {
             freeLook(deltaX, deltaY);
 
@@ -78,7 +85,7 @@ void ModuleCamera::update()
                 move(keys, deltaTime);
             }
         }
-        else if (mouse.leftButton && (keys.LeftAlt || keys.RightAlt))
+        else if (mouse.leftButton && alt)
         {
             orbit(deltaX, deltaY);
         }
@@ -89,7 +96,8 @@ void ModuleCamera::update()
 
         if (wheelDelta != 0)
         {
-            zoom(wheelDelta);
+            const float zoomAmount = float(wheelDelta) / float(WHEEL_DELTA) * WHEEL_ZOOM_SPEED;
+            zoom(zoomAmount);
         }
     }
 
@@ -253,11 +261,11 @@ void ModuleCamera::orbit(float deltaX, float deltaY)
     position = target - front * distance;
 }
 
-void ModuleCamera::zoom(int wheelDelta)
+void ModuleCamera::zoom(float amount)
 {
     Vector3 target = position + front * distance;
 
-    distance = std::max(distance - float(wheelDelta) / float(WHEEL_DELTA) * ZOOM_SPEED, MIN_DISTANCE);
+    distance = std::max(distance - amount, MIN_DISTANCE);
 
     position = target - front * distance;
 }

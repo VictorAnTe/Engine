@@ -45,7 +45,7 @@ private:
     void move(const Keyboard::State& keys, float deltaTime);
     void pan(float deltaX, float deltaY);
     void orbit(float deltaX, float deltaY);
-    void zoom(int wheelDelta);
+    void zoom(float amount);
     void focus();
     void updateMatrices();
     float getAspectRatio() const;
