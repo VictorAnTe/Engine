@@ -26,6 +26,7 @@ public:
     void setPlaneDistances(float nearDistance, float farDistance);
     void setMoveSpeed(float speed);
     void setRotationSpeed(float speed);
+    void setBackgroundColor(const Color& color);
 
     const Vector3& getPosition() const { return position; }
     float getVerticalFOV() const { return verticalFOV; }
@@ -34,6 +35,7 @@ public:
     float getFarPlane() const { return farPlane; }
     float getMoveSpeed() const { return moveSpeed; }
     float getRotationSpeed() const { return rotationSpeed; }
+    const Color& getBackgroundColor() const { return backgroundColor; }
 
     const Matrix& getView() const { return view; }
     const Matrix& getProj() const { return proj; }
@@ -65,6 +67,7 @@ private:
     float farPlane = 0.0f;
     float moveSpeed = 0.0f;
     float rotationSpeed = 0.0f;
+    Color backgroundColor;
 
     Vector3 focusCenter = Vector3::Zero;
     float focusRadius = 1.0f;

@@ -16,6 +16,7 @@ namespace
     const float DEFAULT_FAR_PLANE = 1000.0f;
     const float DEFAULT_MOVE_SPEED = 5.0f;
     const float DEFAULT_ROTATION_SPEED = 0.005f;
+    const Color DEFAULT_BACKGROUND_COLOR = Color(0.2f, 0.2f, 0.2f, 1.0f);
 
     const float MIN_FOV = DirectX::XMConvertToRadians(1.0f);
     const float MAX_FOV = DirectX::XMConvertToRadians(179.0f);
@@ -39,6 +40,7 @@ bool ModuleCamera::init()
     farPlane = DEFAULT_FAR_PLANE;
     moveSpeed = DEFAULT_MOVE_SPEED;
     rotationSpeed = DEFAULT_ROTATION_SPEED;
+    backgroundColor = DEFAULT_BACKGROUND_COLOR;
 
     Mouse::State mouse = Mouse::Get().GetState();
     previousMouseX = mouse.x;
@@ -173,6 +175,11 @@ void ModuleCamera::setMoveSpeed(float speed)
 void ModuleCamera::setRotationSpeed(float speed)
 {
     rotationSpeed = std::max(speed, 0.0f);
+}
+
+void ModuleCamera::setBackgroundColor(const Color& color)
+{
+    backgroundColor = color;
 }
 
 float ModuleCamera::getHorizontalFOV() const
