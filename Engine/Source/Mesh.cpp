@@ -3,9 +3,21 @@
 #include "GltfUtils.h"
 #include "ModuleResources.h"
 
+#include <crtdbg.h>
+
 bool Mesh::load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources)
 {
-    return loadVertices(model, primitive, resources);
+    if (!loadVertices(model, primitive, resources))
+    {
+        return false;
+    }
+
+    if (primitive.indices >= 0 && !loadIndices(model, primitive, resources))
+    {
+        return false;
+    }
+
+    return true;
 }
 
 bool Mesh::loadVertices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources)
@@ -40,6 +52,52 @@ bool Mesh::loadVertices(const tinygltf::Model& model, const tinygltf::Primitive&
     vertexView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
     vertexView.StrideInBytes = sizeof(Vertex);
     vertexView.SizeInBytes = UINT(numVertices * sizeof(Vertex));
+
+    return true;
+}
+
+bool Mesh::loadIndices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources)
+{
+    const tinygltf::Accessor& indAcc = model.accessors[primitive.indices];
+
+    if (indAcc.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT &&
+        indAcc.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT &&
+        indAcc.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE)
+    {
+        return false;
+    }
+
+    indexElementSize = uint32_t(tinygltf::GetComponentSizeInBytes(indAcc.componentType));
+    numIndices = uint32_t(indAcc.count);
+
+    std::unique_ptr<uint8_t[]> indices(new uint8_t[numIndices * indexElementSize]);
+    if (!loadAccessorData(indices.get(), indexElementSize, indexElementSize, numIndices, model, primitive.indices, indAcc.componentType))
+    {
+        return false;
+    }
+
+    if (indexElementSize == 1) // D3D12 has no 8-bit index format: widen to 16 bits
+    {
+        std::unique_ptr<uint8_t[]> wide(new uint8_t[numIndices * sizeof(uint16_t)]);
+        for (uint32_t i = 0; i < numIndices; ++i)
+        {
+            reinterpret_cast<uint16_t*>(wide.get())[i] = indices[i];
+        }
+
+        indices = std::move(wide);
+        indexElementSize = sizeof(uint16_t);
+    }
+
+    indexBuffer = resources->createDefaultBuffer(indices.get(), numIndices * indexElementSize);
+    if (!indexBuffer)
+    {
+        return false;
+    }
+
+    _ASSERTE(indexElementSize == 2 || indexElementSize == 4); // byte indices were widened when loading
+    indexView.BufferLocation = indexBuffer->GetGPUVirtualAddress();
+    indexView.Format = (indexElementSize == 4) ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT;
+    indexView.SizeInBytes = numIndices * indexElementSize;
 
     return true;
 }
