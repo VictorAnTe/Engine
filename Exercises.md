@@ -201,7 +201,7 @@ Extend the editor camera following the "Game Camera" slides. Specifically:
 
 ### How to run
 
-1. Use the same **Working Directory** as in Exercise 1. With no **Command Arguments**, Exercise 5 starts with the editor.
+1. Open the solution and press F5. With no **Command Arguments**, Exercise 5 starts with the editor.
 2. The controls are listed in **Help > Controls**, and the settings are in the **Camera** section of the Configuration window.
 
 ### Design decisions
