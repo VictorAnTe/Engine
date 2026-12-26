@@ -188,3 +188,40 @@ Add an in-engine editor built with Dear ImGui, following the "Editor Toolset" sl
 - **Window options are applied in `postRender()`.** `SetWindowPos` sends `WM_SIZE` synchronously, which resizes the swap chain, so changes are applied once the frame has been presented. Fullscreen is borderless and covers the monitor; exclusive fullscreen is not implemented. The window placement is saved before entering fullscreen and restored on exit, so a maximized window comes back maximized. The slides' SDL-only options (brightness, icon) are left out.
 - **Hardware information uses Win32 and DXGI instead of SDL**: `GetSystemInfo`, `GlobalMemoryStatusEx`, `IsProcessorFeaturePresent`, `DXGI_ADAPTER_DESC1` and `QueryVideoMemoryInfo`, through the new `ModuleD3D12::getAdapter()`.
 - **The About window lists only the libraries the code currently uses.** The ImGui version comes from `IMGUI_VERSION`, so it stays up to date.
+
+## Camera goal: game camera
+
+Extend the editor camera following the "Game Camera" slides. Specifically:
+
+- Express the camera as a **frustum** with a position, a front and an up vector, build the **view matrix** from them and apply **rotations with quaternions**.
+- Add methods to set the **FOV** (horizontal and vertical), the **near and far planes**, the **position**, the **orientation** and a **look-at point**, and keep the image undistorted when the **window is resized**.
+- Complete the **Unity-like controls**: move up and down with `Q`/`E`, pan with the middle mouse button and zoom with `Alt` + right mouse button.
+- Expose the camera **settings in an editor window**: FOV, near and far planes, movement and rotation speed, and background colour.
+- Draw the **world centre gizmo** with lines and **text** from debug draw.
+
+### How to run
+
+1. Use the same **Working Directory** as in Exercise 1. With no **Command Arguments**, Exercise 5 starts with the editor.
+2. The controls are listed in **Help > Controls**, and the settings are in the **Camera** section of the Configuration window.
+
+### Design decisions
+
+- **No new exercise module.** Everything the slides ask for extends `ModuleCamera`, `ModuleEditor` and Exercise 5, which already has the grid and the axes.
+- **The camera stores a position, front, up and right vectors, and a distance**, instead of the pivot, yaw and pitch of Exercise 5, so the slides' code can be used as given. The distance keeps the pivot (`position + front * distance`) for orbit, zoom and focus.
+- **The view matrix is `CreateWorld(position, front, up).Invert()`.** Slide 16 builds it with `CreateWorld` alone, but that function returns the world matrix of the camera, and the view matrix is its inverse. The result is the same as the previous `CreateLookAt`.
+- **The rotation code of slide 17 is adapted to SimpleMath.** It comes from MathGeoLib: `Normalized()` becomes `Normalize(result)`, and `rotationDelta * vector` becomes `Vector3::Transform(vector, rotationDelta)`. Right is recomputed as the cross product of front and up, as the slide says, and up is then recomputed from right and front, so the vectors stay orthonormal after many rotations.
+- **Pitch rotates around the camera's right vector and yaw around the world Y axis.** The table of slide 20 uses a Z-down convention and recommends the world Z axis; with SimpleMath (Y up) that axis would roll the camera. Pitch is applied first, so right stays horizontal and the horizon never tilts. The pitch is read from `asin(front.y)` and clamped just below 90°.
+- **The camera follows HOR+.** Slide 5 recommends HOR+, while slide 14 says the vertical FOV should change with the aspect ratio. The camera stores the vertical FOV, and `setHorizontalFOV` converts a horizontal value with the current aspect ratio (`vFOV = 2·atan(tan(hFOV/2) / aspect)`). On resize the vertical FOV is kept and the horizontal FOV adapts, so wider windows see more on the sides.
+- **Setters validate their values**: FOV between 1° and 179°, near plane at least 0.01, far plane beyond the near plane and speeds not negative. `lookAt` and `setOrientation` do nothing when front and up are parallel, which would produce NaNs.
+- **`lookAt(x, y, z)` keeps the slide's signature.** It uses the world Y axis as up, like `CreateLookAt`, and sets the distance to the target, so the target becomes the pivot.
+- **`Q`/`E` move along the world vertical axis**, "in absolute values" as slide 19 says. `E` goes up and `Q` down, as in Unity.
+- **Pan uses only the middle mouse button.** Slide 18 says "left/middle click", but in Unity the left button only pans with the Hand tool, and here it is used for orbit and will be needed for picking. The pan speed is the size of one pixel at the pivot distance (`2·distance·tan(vFOV/2) / height`), so the scene follows the cursor at any distance.
+- **`Alt` + right mouse button zooms by 1% of the pivot distance per pixel**, so it feels the same close and far away. The wheel and the drag share `zoom(amount)`, which never moves past the pivot.
+- **Mouse input is not scaled by delta time**, because a mouse delta is already the movement of that frame. Keyboard movement is.
+- **Delta time comes from `getElapsedMilis()`**, the single frame time of the framework. A separate high-resolution clock in the camera was tried and dropped: it only improves precision at high frame rates and would duplicate the time source. The integer milliseconds can cause slight stutter at high frame rates.
+- **The background colour belongs to the camera**, as in Unity, and Exercise 5 clears the back buffer with it. It uses SimpleMath's `Color`, which converts to `const float*` for `ClearRenderTargetView`.
+- **The settings are a Camera section of the Configuration window**, next to Window and Hardware. `ModuleEditor` receives the camera through its constructor. The vertical and horizontal FOV sliders are linked through the aspect ratio, since only one of them is free. Changes are applied in the editor's `preRender()`, after the camera update, so they show one frame later.
+- **The axis labels use `dd::projectedText`.** `DebugDrawPass` only creates the font texture when it receives a descriptor, so Exercise 5 allocates one from `ModuleShaderDescriptors`; the heap is already bound before `record`. Labels behind the camera (`w <= 0`) are skipped, because `projectedText` would mirror them onto the screen. The text is white because the framework's text pixel shader ignores the vertex colour, and the framework code is not modified.
+- **A Controls window under Help** lists every camera control in a table, so the controls can be checked without the README.
+- **The About window now lists DirectXTex** (version read from `DIRECTX_TEX_VERSION`), **debug_draw** and **DirectX-Headers**, the libraries the code uses since Exercises 4 and 5.
+- **Z-fighting (slide 13) is not addressed.** The usual fix with a float depth buffer is reverse-Z, but it would change every PSO, including the framework's `DebugDrawPass`.
