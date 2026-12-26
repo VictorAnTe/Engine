@@ -29,6 +29,7 @@ private:
     bool createRootSignature();
     bool createPipelineState();
     void drawWindow();
+    void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
     // Private variables
 private:

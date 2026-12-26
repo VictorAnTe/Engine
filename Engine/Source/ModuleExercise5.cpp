@@ -11,6 +11,11 @@ namespace
 {
     constexpr const char* TEXTURE_FILE = "Assets/Textures/dog.dds";
 
+    const float AXIS_LENGTH = 1.0f;
+    const float AXIS_ARROW_SIZE = 0.1f;
+    const float AXIS_LABEL_DISTANCE = 1.15f;
+    const float AXIS_LABEL_SCALE = 0.7f;
+
     struct Vertex
     {
         Vector3 position;
@@ -42,7 +47,10 @@ bool ModuleExercise5::init()
 
     camera->setFocus(Vector3::Zero, Vector2(1.0f, 1.0f).Length());
 
-    debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());
+    const UINT textDescriptor = shaderDescriptors->allocateDescriptor();
+    debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue(),
+        shaderDescriptors->getCPUHandle(textDescriptor),
+        shaderDescriptors->getGPUHandle(textDescriptor));
 
     return true;
 }
@@ -101,7 +109,8 @@ void ModuleExercise5::render()
 
     if (showAxis)
     {
-        dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+        dd::axisTriad(ddConvert(Matrix::Identity), AXIS_ARROW_SIZE, AXIS_LENGTH);
+        drawAxisLabels(view * proj, width, height);
     }
 
     debugDraw->record(commandList, width, height, view, proj);
@@ -242,6 +251,33 @@ void ModuleExercise5::drawWindow()
         ImGui::Text("Mip levels: %u", unsigned(textureDesc.MipLevels));
     }
     ImGui::End();
+}
+
+void ModuleExercise5::drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const
+{
+    struct AxisLabel
+    {
+        const char* text;
+        Vector3 position;
+    };
+
+    const AxisLabel labels[] =
+    {
+        { "X", Vector3(AXIS_LABEL_DISTANCE, 0.0f, 0.0f) },
+        { "Y", Vector3(0.0f, AXIS_LABEL_DISTANCE, 0.0f) },
+        { "Z", Vector3(0.0f, 0.0f, AXIS_LABEL_DISTANCE) }
+    };
+
+    for (const AxisLabel& label : labels)
+    {
+        Vector4 clipPosition;
+        Vector3::Transform(label.position, viewProj, clipPosition);
+
+        if (clipPosition.w > 0.0f)
+        {
+            dd::projectedText(label.text, ddConvert(label.position), dd::colors::White, ddConvert(viewProj), 0, 0, int(width), int(height), AXIS_LABEL_SCALE);
+        }
+    }
 }
 
 bool ModuleExercise5::cleanUp()
