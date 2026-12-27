@@ -169,6 +169,8 @@ bool ModuleExercise6::createRootSignature()
         return false;
     }
 
+    rootSignature->SetName(L"Exercise6 Root Signature");
+
     return true;
 }
 
@@ -203,6 +205,8 @@ bool ModuleExercise6::createPipelineState()
     {
         return false;
     }
+
+    pipelineState->SetName(L"Exercise6 Pipeline State");
 
     return true;
 }
