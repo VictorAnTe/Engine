@@ -24,6 +24,7 @@ public:
 
     uint32_t getNumVertices() const { return numVertices; }
     uint32_t getNumIndices() const { return numIndices; }
+    int getMaterialIndex() const { return materialIndex; }
     bool hasIndices() const { return numIndices > 0; }
     const D3D12_VERTEX_BUFFER_VIEW& getVertexBufferView() const { return vertexView; }
     const D3D12_INDEX_BUFFER_VIEW& getIndexBufferView() const { return indexView; }
@@ -43,4 +44,6 @@ private:
     D3D12_INDEX_BUFFER_VIEW indexView = {};
     uint32_t numIndices = 0;
     uint32_t indexElementSize = 0;
+
+    int materialIndex = -1;
 };

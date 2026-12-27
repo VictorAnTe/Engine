@@ -2,7 +2,7 @@
 #include "Model.h"
 #include "GltfUtils.h"
 
-bool Model::load(const char* assetFileName)
+bool Model::load(const char* assetFileName, ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors)
 {
     tinygltf::TinyGLTF gltfContext;
     tinygltf::Model model;
@@ -16,14 +16,94 @@ bool Model::load(const char* assetFileName)
         LOG("Warning loading %s: %s", assetFileName, warning.c_str());
     }
 
-    if (loadOk)
-    {
-        LOG("Loaded %s: %zu meshes, %zu materials", assetFileName, model.meshes.size(), model.materials.size());
-    }
-    else
+    if (!loadOk)
     {
         LOG("Error loading %s: %s", assetFileName, error.c_str());
+        return false;
     }
 
-    return loadOk;
+    if (!loadMeshes(model, resources))
+    {
+        LOG("Error loading the meshes of %s", assetFileName);
+        return false;
+    }
+
+    // Texture URIs are relative to the folder of the glTF file
+    std::string basePath(assetFileName);
+    basePath.resize(basePath.find_last_of("/\\") + 1);
+
+    if (!loadMaterials(model, basePath.c_str(), resources, shaderDescriptors))
+    {
+        LOG("Error loading the materials of %s", assetFileName);
+        return false;
+    }
+
+    LOG("Loaded %s: %zu meshes, %zu materials", assetFileName, meshes.size(), materials.size());
+
+    return true;
+}
+
+const BasicMaterial& Model::getMaterial(const Mesh& mesh) const
+{
+    const int index = mesh.getMaterialIndex();
+
+    return index >= 0 ? materials[index] : materials.back();
+}
+
+bool Model::loadMeshes(const tinygltf::Model& model, ModuleResources* resources)
+{
+    for (const tinygltf::Mesh& gltfMesh : model.meshes)
+    {
+        for (const tinygltf::Primitive& primitive : gltfMesh.primitives)
+        {
+            if (primitive.mode != TINYGLTF_MODE_TRIANGLES)
+            {
+                LOG("Skipped a primitive of mesh %s: only triangles are supported", gltfMesh.name.c_str());
+                continue;
+            }
+
+            Mesh mesh;
+            if (!mesh.load(model, primitive, resources))
+            {
+                return false;
+            }
+
+            LOG("Mesh %s: %u vertices, %u indices", gltfMesh.name.c_str(), mesh.getNumVertices(), mesh.getNumIndices());
+
+            needsDefaultMaterial = needsDefaultMaterial || mesh.getMaterialIndex() < 0;
+            meshes.push_back(std::move(mesh));
+        }
+    }
+
+    return true;
+}
+
+bool Model::loadMaterials(const tinygltf::Model& model, const char* basePath, ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors)
+{
+    materials.reserve(model.materials.size() + 1);
+
+    for (const tinygltf::Material& gltfMaterial : model.materials)
+    {
+        BasicMaterial material;
+        if (!material.load(model, gltfMaterial.pbrMetallicRoughness, basePath, resources, shaderDescriptors))
+        {
+            return false;
+        }
+
+        materials.push_back(std::move(material));
+    }
+
+    // Primitives without a material use the glTF default one, stored in the last position
+    if (needsDefaultMaterial)
+    {
+        BasicMaterial material;
+        if (!material.load(model, tinygltf::PbrMetallicRoughness(), basePath, resources, shaderDescriptors))
+        {
+            return false;
+        }
+
+        materials.push_back(std::move(material));
+    }
+
+    return true;
 }

@@ -7,6 +7,8 @@
 
 bool Mesh::load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources)
 {
+    materialIndex = primitive.material;
+
     if (!loadVertices(model, primitive, resources))
     {
         return false;

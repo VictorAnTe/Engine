@@ -94,7 +94,7 @@ void ModuleExercise6::render()
 
 bool ModuleExercise6::loadModel()
 {
-    return model.load(MODEL_FILE);
+    return model.load(MODEL_FILE, resources, shaderDescriptors);
 }
 
 void ModuleExercise6::drawWindow()
@@ -145,6 +145,7 @@ bool ModuleExercise6::cleanUp()
     }
 
     debugDraw.reset();
+    model = Model(); // Release the GPU resources before the device
 
     return true;
 }
