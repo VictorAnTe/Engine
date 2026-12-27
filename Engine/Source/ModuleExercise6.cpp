@@ -7,8 +7,6 @@
 #include "ModuleSampler.h"
 #include "ReadData.h"
 
-#include "ImGuizmo.h"
-
 #include <cmath>
 
 namespace
@@ -100,6 +98,11 @@ void ModuleExercise6::render()
     commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
+
+    if (ImGui::GetCurrentContext())
+    {
+        drawGizmo(view, proj, width, height);
+    }
 
     drawModel(commandList, view * proj);
 
@@ -235,6 +238,8 @@ void ModuleExercise6::drawModel(ID3D12GraphicsCommandList* commandList, const Ma
 
 void ModuleExercise6::updateModelMatrix()
 {
+    rotation = Vector3(wrapDegrees(rotation.x), wrapDegrees(rotation.y), wrapDegrees(rotation.z));
+
     Matrix matrix;
     ImGuizmo::RecomposeMatrixFromComponents(&translation.x, &rotation.x, &scale.x, &matrix._11);
     model.setModelMatrix(matrix);
@@ -265,7 +270,56 @@ void ModuleExercise6::drawTransformControls()
 
     if (changed)
     {
-        rotation = Vector3(wrapDegrees(rotation.x), wrapDegrees(rotation.y), wrapDegrees(rotation.z));
+        updateModelMatrix();
+    }
+
+    if (ImGui::RadioButton("Translate", gizmoOperation == ImGuizmo::TRANSLATE))
+    {
+        gizmoOperation = ImGuizmo::TRANSLATE;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE))
+    {
+        gizmoOperation = ImGuizmo::ROTATE;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Scale##gizmo", gizmoOperation == ImGuizmo::SCALE))
+    {
+        gizmoOperation = ImGuizmo::SCALE;
+    }
+}
+
+void ModuleExercise6::drawGizmo(const Matrix& view, const Matrix& proj, unsigned width, unsigned height)
+{
+    // The gizmo captures the mouse when hovered, so disable it while the camera controls are in use
+    const ImGuiIO& io = ImGui::GetIO();
+    const bool cameraInUse = io.KeyAlt || io.MouseDown[ImGuiMouseButton_Right] || io.MouseDown[ImGuiMouseButton_Middle];
+
+    ImGuizmo::BeginFrame();
+    ImGuizmo::Enable(ImGuizmo::IsUsing() || !cameraInUse);
+    ImGuizmo::SetRect(0.0f, 0.0f, float(width), float(height));
+
+    Matrix matrix = model.getModelMatrix();
+    if (ImGuizmo::Manipulate(&view._11, &proj._11, gizmoOperation, ImGuizmo::WORLD, &matrix._11))
+    {
+        Vector3 newTranslation, newRotation, newScale;
+        ImGuizmo::DecomposeMatrixToComponents(&matrix._11, &newTranslation.x, &newRotation.x, &newScale.x);
+
+        // Update only the edited component, so the others keep the values shown in the window
+        if (gizmoOperation == ImGuizmo::TRANSLATE)
+        {
+            translation = newTranslation;
+        }
+        else if (gizmoOperation == ImGuizmo::ROTATE)
+        {
+            rotation = newRotation;
+        }
+        else
+        {
+            scale = newScale;
+            scale.Clamp(Vector3(MIN_SCALE), Vector3(MAX_SCALE));
+        }
+
         updateModelMatrix();
     }
 }
