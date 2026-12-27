@@ -10,12 +10,14 @@
 namespace
 {
     constexpr const char* MODEL_FILE = "Assets/Models/Duck/Duck.gltf";
+    const float MODEL_SCALE = 0.01f; // Same scale as the root node of the Duck, as node transforms are ignored
 
     const float AXIS_LENGTH = 1.0f;
     const float AXIS_ARROW_SIZE = 0.1f;
     const float AXIS_LABEL_DISTANCE = 1.15f;
     const float AXIS_LABEL_SCALE = 0.7f;
-    const float FOCUS_RADIUS = 1.0f;
+    const Vector3 FOCUS_CENTER = Vector3(0.0f, 0.85f, 0.0f);
+    const float FOCUS_RADIUS = 1.3f;
 }
 
 bool ModuleExercise6::init()
@@ -35,7 +37,7 @@ bool ModuleExercise6::init()
         return false;
     }
 
-    camera->setFocus(Vector3::Zero, FOCUS_RADIUS);
+    camera->setFocus(FOCUS_CENTER, FOCUS_RADIUS);
 
     const UINT textDescriptor = shaderDescriptors->allocateDescriptor();
     debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue(),
@@ -55,7 +57,7 @@ void ModuleExercise6::render()
     ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
     ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
 
-    commandList->Reset(d3d12->getCommandAllocator(), nullptr);
+    commandList->Reset(d3d12->getCommandAllocator(), pipelineState.Get());
 
     CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
     commandList->ResourceBarrier(1, &barrier);
@@ -76,11 +78,13 @@ void ModuleExercise6::render()
     D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
     D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
 
-    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->getHeap() };
+    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->getHeap(), sampler->getHeap() };
 
     commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
+
+    drawModel(commandList, view * proj);
 
     if (showGrid)
     {
@@ -106,7 +110,14 @@ void ModuleExercise6::render()
 
 bool ModuleExercise6::loadModel()
 {
-    return model.load(MODEL_FILE, resources, shaderDescriptors);
+    if (!model.load(MODEL_FILE, resources, shaderDescriptors))
+    {
+        return false;
+    }
+
+    model.setModelMatrix(Matrix::CreateScale(MODEL_SCALE));
+
+    return true;
 }
 
 bool ModuleExercise6::createRootSignature()
@@ -173,6 +184,35 @@ bool ModuleExercise6::createPipelineState()
     }
 
     return true;
+}
+
+void ModuleExercise6::drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const
+{
+    const Matrix mvp = (model.getModelMatrix() * viewProj).Transpose();
+
+    commandList->SetGraphicsRootSignature(rootSignature.Get());
+    commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
+    commandList->SetGraphicsRootDescriptorTable(3, sampler->getGPUHandle(ModuleSampler::LINEAR_WRAP));
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    for (const Mesh& mesh : model.getMeshes())
+    {
+        const BasicMaterial& material = model.getMaterial(mesh);
+
+        commandList->SetGraphicsRootConstantBufferView(1, material.getMaterialBufferAddress());
+        commandList->SetGraphicsRootDescriptorTable(2, shaderDescriptors->getGPUHandle(material.getColourTexSRV()));
+        commandList->IASetVertexBuffers(0, 1, &mesh.getVertexBufferView());
+
+        if (mesh.hasIndices())
+        {
+            commandList->IASetIndexBuffer(&mesh.getIndexBufferView());
+            commandList->DrawIndexedInstanced(mesh.getNumIndices(), 1, 0, 0, 0);
+        }
+        else
+        {
+            commandList->DrawInstanced(mesh.getNumVertices(), 1, 0, 0);
+        }
+    }
 }
 
 void ModuleExercise6::drawWindow()

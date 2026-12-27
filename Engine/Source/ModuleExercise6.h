@@ -28,6 +28,7 @@ private:
     bool loadModel();
     bool createRootSignature();
     bool createPipelineState();
+    void drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const;
     void drawWindow();
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
