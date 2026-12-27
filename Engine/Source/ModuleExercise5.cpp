@@ -136,7 +136,7 @@ bool ModuleExercise5::createVertexBuffer()
         { Vector3(1.0f, -1.0f, 0.0f), Vector2(1.2f,  1.2f) }
     };
 
-    vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices));
+    vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices), L"Exercise5 Vertex Buffer");
     if (!vertexBuffer)
     {
         return false;

@@ -21,7 +21,7 @@ bool ModuleResources::init()
     return true;
 }
 
-ComPtr<ID3D12Resource> ModuleResources::createUploadBuffer(const void* data, size_t size)
+ComPtr<ID3D12Resource> ModuleResources::createUploadBuffer(const void* data, size_t size, const std::wstring& name)
 {
     ComPtr<ID3D12Resource> buffer;
 
@@ -32,6 +32,8 @@ ComPtr<ID3D12Resource> ModuleResources::createUploadBuffer(const void* data, siz
     {
         return nullptr;
     }
+
+    buffer->SetName(name.c_str());
 
     BYTE* mappedData = nullptr;
     CD3DX12_RANGE readRange(0, 0);
@@ -47,7 +49,7 @@ ComPtr<ID3D12Resource> ModuleResources::createUploadBuffer(const void* data, siz
     return buffer;
 }
 
-ComPtr<ID3D12Resource> ModuleResources::createDefaultBuffer(const void* data, size_t size)
+ComPtr<ID3D12Resource> ModuleResources::createDefaultBuffer(const void* data, size_t size, const std::wstring& name)
 {
     ComPtr<ID3D12Resource> buffer;
 
@@ -59,7 +61,9 @@ ComPtr<ID3D12Resource> ModuleResources::createDefaultBuffer(const void* data, si
         return nullptr;
     }
 
-    ComPtr<ID3D12Resource> stagingBuffer = createUploadBuffer(data, size);
+    buffer->SetName(name.c_str());
+
+    ComPtr<ID3D12Resource> stagingBuffer = createUploadBuffer(data, size, name + L" Staging");
     if (!stagingBuffer)
     {
         return nullptr;
@@ -110,6 +114,8 @@ ComPtr<ID3D12Resource> ModuleResources::createTextureFromFile(const std::filesys
     {
         return nullptr;
     }
+
+    texture->SetName(filePath.c_str());
 
     ComPtr<ID3D12Resource> stagingBuffer;
 

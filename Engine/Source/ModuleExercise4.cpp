@@ -94,7 +94,7 @@ bool ModuleExercise4::createVertexBuffer()
         { 1.0f, -1.0f, 0.0f }
     };
 
-    vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices));
+    vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices), L"Exercise4 Vertex Buffer");
     if (!vertexBuffer)
     {
         return false;

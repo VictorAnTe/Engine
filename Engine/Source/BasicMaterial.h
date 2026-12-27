@@ -14,7 +14,7 @@ class BasicMaterial
     // Public methods
 public:
     bool load(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material, const char* basePath,
-        ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors);
+        const std::wstring& name, ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors);
 
     D3D12_GPU_VIRTUAL_ADDRESS getMaterialBufferAddress() const { return materialBuffer->GetGPUVirtualAddress(); }
     UINT getColourTexSRV() const { return colourTexSRV; }
@@ -22,7 +22,7 @@ public:
     // Private methods
 private:
     bool loadColourTexture(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material, const char* basePath, ModuleResources* resources);
-    bool createMaterialBuffer(ModuleResources* resources);
+    bool createMaterialBuffer(const std::wstring& name, ModuleResources* resources);
 
     // Private variables
 private:

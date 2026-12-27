@@ -2,6 +2,15 @@
 #include "Model.h"
 #include "GltfUtils.h"
 
+namespace
+{
+    // glTF names are std::string, but D3D12 debug names use wide characters. Only valid for ASCII names
+    std::wstring toWideString(const std::string& text)
+    {
+        return std::wstring(text.begin(), text.end());
+    }
+}
+
 bool Model::load(const char* assetFileName, ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors)
 {
     tinygltf::TinyGLTF gltfContext;
@@ -63,7 +72,7 @@ bool Model::loadMeshes(const tinygltf::Model& model, ModuleResources* resources)
             }
 
             Mesh mesh;
-            if (!mesh.load(model, primitive, resources))
+            if (!mesh.load(model, primitive, toWideString(gltfMesh.name), resources))
             {
                 return false;
             }
@@ -85,7 +94,7 @@ bool Model::loadMaterials(const tinygltf::Model& model, const char* basePath, Mo
     for (const tinygltf::Material& gltfMaterial : model.materials)
     {
         BasicMaterial material;
-        if (!material.load(model, gltfMaterial.pbrMetallicRoughness, basePath, resources, shaderDescriptors))
+        if (!material.load(model, gltfMaterial.pbrMetallicRoughness, basePath, toWideString(gltfMaterial.name), resources, shaderDescriptors))
         {
             return false;
         }
@@ -97,7 +106,7 @@ bool Model::loadMaterials(const tinygltf::Model& model, const char* basePath, Mo
     if (needsDefaultMaterial)
     {
         BasicMaterial material;
-        if (!material.load(model, tinygltf::PbrMetallicRoughness(), basePath, resources, shaderDescriptors))
+        if (!material.load(model, tinygltf::PbrMetallicRoughness(), basePath, L"Default Material", resources, shaderDescriptors))
         {
             return false;
         }

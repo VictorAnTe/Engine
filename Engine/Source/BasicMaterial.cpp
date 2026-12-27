@@ -15,7 +15,7 @@ namespace
 }
 
 bool BasicMaterial::load(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material, const char* basePath,
-    ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors)
+    const std::wstring& name, ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors)
 {
     colour = Vector4(float(material.baseColorFactor[0]), float(material.baseColorFactor[1]),
         float(material.baseColorFactor[2]), float(material.baseColorFactor[3]));
@@ -28,7 +28,7 @@ bool BasicMaterial::load(const tinygltf::Model& model, const tinygltf::PbrMetall
     // Without a texture, bind a null descriptor instead
     colourTexSRV = colourTex ? shaderDescriptors->createSRV(colourTex.Get()) : shaderDescriptors->createNullTexture2DSRV();
 
-    return createMaterialBuffer(resources);
+    return createMaterialBuffer(name, resources);
 }
 
 bool BasicMaterial::loadColourTexture(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material, const char* basePath, ModuleResources* resources)
@@ -56,13 +56,14 @@ bool BasicMaterial::loadColourTexture(const tinygltf::Model& model, const tinygl
     return true;
 }
 
-bool BasicMaterial::createMaterialBuffer(ModuleResources* resources)
+bool BasicMaterial::createMaterialBuffer(const std::wstring& name, ModuleResources* resources)
 {
     MaterialData materialData = {};
     materialData.baseColour = colour;
     materialData.hasColourTexture = colourTex ? TRUE : FALSE;
 
-    materialBuffer = resources->createDefaultBuffer(&materialData, alignUp(sizeof(MaterialData), D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT));
+    materialBuffer = resources->createDefaultBuffer(&materialData, alignUp(sizeof(MaterialData), D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT),
+        name + L" Constant Buffer");
 
     return materialBuffer != nullptr;
 }

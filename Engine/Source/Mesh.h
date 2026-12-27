@@ -20,7 +20,7 @@ public:
 
     // Public methods
 public:
-    bool load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources);
+    bool load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::wstring& name, ModuleResources* resources);
 
     uint32_t getNumVertices() const { return numVertices; }
     uint32_t getNumIndices() const { return numIndices; }
@@ -31,8 +31,8 @@ public:
 
     // Private methods
 private:
-    bool loadVertices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources);
-    bool loadIndices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources);
+    bool loadVertices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::wstring& name, ModuleResources* resources);
+    bool loadIndices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::wstring& name, ModuleResources* resources);
 
     // Private variables
 private:

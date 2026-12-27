@@ -14,13 +14,13 @@ bool ModuleExercise2::init()
 
     const uint16_t indices[] = { 0, 1, 2, 0, 2, 3 };
 
-    vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices));
+    vertexBuffer = resources->createDefaultBuffer(vertices, sizeof(vertices), L"Exercise2 Vertex Buffer");
     if (!vertexBuffer)
     {
         return false;
     }
 
-    indexBuffer = resources->createDefaultBuffer(indices, sizeof(indices));
+    indexBuffer = resources->createDefaultBuffer(indices, sizeof(indices), L"Exercise2 Index Buffer");
     if (!indexBuffer)
     {
         return false;

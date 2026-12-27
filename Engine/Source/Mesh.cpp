@@ -5,16 +5,16 @@
 
 #include <crtdbg.h>
 
-bool Mesh::load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources)
+bool Mesh::load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::wstring& name, ModuleResources* resources)
 {
     materialIndex = primitive.material;
 
-    if (!loadVertices(model, primitive, resources))
+    if (!loadVertices(model, primitive, name, resources))
     {
         return false;
     }
 
-    if (primitive.indices >= 0 && !loadIndices(model, primitive, resources))
+    if (primitive.indices >= 0 && !loadIndices(model, primitive, name, resources))
     {
         return false;
     }
@@ -22,7 +22,7 @@ bool Mesh::load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     return true;
 }
 
-bool Mesh::loadVertices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources)
+bool Mesh::loadVertices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::wstring& name, ModuleResources* resources)
 {
     auto itPos = primitive.attributes.find("POSITION");
     if (itPos == primitive.attributes.end()) // No position, no geometry data
@@ -45,7 +45,7 @@ bool Mesh::loadVertices(const tinygltf::Model& model, const tinygltf::Primitive&
     loadAccessorData(vertexData + offsetof(Vertex, texCoord0), sizeof(Vector2), sizeof(Vertex),
         numVertices, model, primitive.attributes, "TEXCOORD_0");
 
-    vertexBuffer = resources->createDefaultBuffer(vertices.data(), numVertices * sizeof(Vertex));
+    vertexBuffer = resources->createDefaultBuffer(vertices.data(), numVertices * sizeof(Vertex), name + L" Vertex Buffer");
     if (!vertexBuffer)
     {
         return false;
@@ -58,7 +58,7 @@ bool Mesh::loadVertices(const tinygltf::Model& model, const tinygltf::Primitive&
     return true;
 }
 
-bool Mesh::loadIndices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, ModuleResources* resources)
+bool Mesh::loadIndices(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::wstring& name, ModuleResources* resources)
 {
     const tinygltf::Accessor& indAcc = model.accessors[primitive.indices];
 
@@ -90,7 +90,7 @@ bool Mesh::loadIndices(const tinygltf::Model& model, const tinygltf::Primitive& 
         indexElementSize = sizeof(uint16_t);
     }
 
-    indexBuffer = resources->createDefaultBuffer(indices.get(), numIndices * indexElementSize);
+    indexBuffer = resources->createDefaultBuffer(indices.get(), numIndices * indexElementSize, name + L" Index Buffer");
     if (!indexBuffer)
     {
         return false;
