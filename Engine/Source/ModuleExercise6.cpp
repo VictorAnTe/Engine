@@ -211,6 +211,8 @@ void ModuleExercise6::drawModel(ID3D12GraphicsCommandList* commandList, const Ma
 {
     const Matrix mvp = (model.getModelMatrix() * viewProj).Transpose();
 
+    BEGIN_EVENT(commandList, "Model Render Pass");
+
     commandList->SetGraphicsRootSignature(rootSignature.Get());
     commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
     commandList->SetGraphicsRootDescriptorTable(3, sampler->getGPUHandle(ModuleSampler::LINEAR_WRAP));
@@ -234,6 +236,8 @@ void ModuleExercise6::drawModel(ID3D12GraphicsCommandList* commandList, const Ma
             commandList->DrawInstanced(mesh.getNumVertices(), 1, 0, 0);
         }
     }
+
+    END_EVENT(commandList);
 }
 
 void ModuleExercise6::updateModelMatrix()
