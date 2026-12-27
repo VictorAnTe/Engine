@@ -126,6 +126,8 @@ bool ModuleD3D12::createCommandQueue()
         return false;
     }
 
+    commandQueue->SetName(L"Graphics Command Queue");
+
     return true;
 }
 
@@ -137,6 +139,8 @@ bool ModuleD3D12::createCommandAllocator()
         {
             return false;
         }
+
+        commandAllocators[i]->SetName((L"Command Allocator " + std::to_wstring(i)).c_str());
     }
 
     return true;
@@ -148,6 +152,8 @@ bool ModuleD3D12::createCommandList()
     {
         return false;
     }
+
+    commandList->SetName(L"Frame Command List");
 
     return true;
 }
@@ -196,6 +202,7 @@ bool ModuleD3D12::createRTVDescriptorHeap()
         return false;
     }
 
+    rtvDescriptorHeap->SetName(L"RTV Descriptor Heap");
     rtvDescriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
     return true;
@@ -211,6 +218,8 @@ bool ModuleD3D12::createRenderTargetViews()
         {
             return false;
         }
+
+        backBuffers[i]->SetName((L"Back Buffer " + std::to_wstring(i)).c_str());
 
         device->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtvHandle);
         rtvHandle.Offset(1, rtvDescriptorSize);
@@ -230,6 +239,8 @@ bool ModuleD3D12::createDSVDescriptorHeap()
     {
         return false;
     }
+
+    dsvDescriptorHeap->SetName(L"DSV Descriptor Heap");
 
     return true;
 }
@@ -252,6 +263,8 @@ bool ModuleD3D12::createDepthBuffer()
         return false;
     }
 
+    depthBuffer->SetName(L"Depth Buffer");
+
     device->CreateDepthStencilView(depthBuffer.Get(), nullptr, dsvDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
 
     return true;
@@ -263,6 +276,8 @@ bool ModuleD3D12::createFence()
     {
         return false;
     }
+
+    fence->SetName(L"Frame Fence");
 
     event = CreateEvent(nullptr, FALSE, FALSE, nullptr);
     if (event == nullptr)
