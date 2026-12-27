@@ -4,6 +4,8 @@
 #include "ModuleD3D12.h"
 #include "ModuleCamera.h"
 #include "ModuleShaderDescriptors.h"
+#include "ModuleSampler.h"
+#include "ReadData.h"
 
 namespace
 {
@@ -19,6 +21,16 @@ namespace
 bool ModuleExercise6::init()
 {
     if (!loadModel())
+    {
+        return false;
+    }
+
+    if (!createRootSignature())
+    {
+        return false;
+    }
+
+    if (!createPipelineState())
     {
         return false;
     }
@@ -97,6 +109,72 @@ bool ModuleExercise6::loadModel()
     return model.load(MODEL_FILE, resources, shaderDescriptors);
 }
 
+bool ModuleExercise6::createRootSignature()
+{
+    CD3DX12_ROOT_PARAMETER rootParameters[4] = {};
+    CD3DX12_DESCRIPTOR_RANGE tableRanges;
+    CD3DX12_DESCRIPTOR_RANGE sampRange;
+
+    tableRanges.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
+    sampRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, ModuleSampler::COUNT, 0);
+
+    rootParameters[0].InitAsConstants((sizeof(Matrix) / sizeof(UINT32)), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+    rootParameters[1].InitAsConstantBufferView(1, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+    rootParameters[2].InitAsDescriptorTable(1, &tableRanges, D3D12_SHADER_VISIBILITY_PIXEL);
+    rootParameters[3].InitAsDescriptorTable(1, &sampRange, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
+    rootSignatureDesc.Init(_countof(rootParameters), rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+
+    ComPtr<ID3DBlob> blob;
+    if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
+    {
+        return false;
+    }
+
+    if (FAILED(d3d12->getDevice()->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool ModuleExercise6::createPipelineState()
+{
+    auto dataVS = DX::ReadData(L"Exercise6VS.cso");
+    auto dataPS = DX::ReadData(L"Exercise6PS.cso");
+
+    const D3D12_INPUT_ELEMENT_DESC inputLayout[] =
+    {
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+    };
+
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
+    psoDesc.pRootSignature = rootSignature.Get();
+    psoDesc.VS = { dataVS.data(), dataVS.size() };
+    psoDesc.PS = { dataPS.data(), dataPS.size() };
+    psoDesc.InputLayout = { inputLayout, _countof(inputLayout) };
+    psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+    psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+    psoDesc.NumRenderTargets = 1;
+    psoDesc.SampleDesc = { 1, 0 };
+    psoDesc.SampleMask = 0xffffffff;
+    psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+    psoDesc.RasterizerState.FrontCounterClockwise = TRUE; // glTF front faces are counter-clockwise
+    psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+    psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+
+    if (FAILED(d3d12->getDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pipelineState))))
+    {
+        return false;
+    }
+
+    return true;
+}
+
 void ModuleExercise6::drawWindow()
 {
     if (ImGui::Begin("Geometry Viewer"))
@@ -139,12 +217,14 @@ void ModuleExercise6::drawAxisLabels(const Matrix& viewProj, unsigned width, uns
 
 bool ModuleExercise6::cleanUp()
 {
-    if (debugDraw)
+    if (debugDraw || pipelineState || rootSignature)
     {
         d3d12->waitForGPU();
     }
 
     debugDraw.reset();
+    pipelineState.Reset();
+    rootSignature.Reset();
     model = Model(); // Release the GPU resources before the device
 
     return true;

@@ -26,6 +26,8 @@ public:
     // Private methods
 private:
     bool loadModel();
+    bool createRootSignature();
+    bool createPipelineState();
     void drawWindow();
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
@@ -38,6 +40,8 @@ private:
     ModuleSampler* sampler = nullptr;
 
     Model model;
+    ComPtr<ID3D12RootSignature> rootSignature;
+    ComPtr<ID3D12PipelineState> pipelineState;
 
     std::unique_ptr<DebugDrawPass> debugDraw;
 
