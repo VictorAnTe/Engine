@@ -39,7 +39,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     if (argc <= 1)
     {
-        modules.push_back(new ModuleExercise5(d3d12, resources, camera, shaderDescriptors, sampler));
+        modules.push_back(new ModuleExercise6(d3d12, resources, camera, shaderDescriptors, sampler));
         editor = true;
     }
 

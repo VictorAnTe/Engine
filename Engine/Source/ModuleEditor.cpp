@@ -411,7 +411,8 @@ void ModuleEditor::drawControls()
             { "Alt + left mouse + drag", "Orbit around the pivot" },
             { "Alt + right mouse + drag", "Zoom" },
             { "Mouse wheel", "Zoom" },
-            { "F", "Focus on the quad" }
+            { "F", "Focus on the object" },
+            { "Left mouse on the gizmo", "Transform the model" }
         };
 
         if (ImGui::BeginTable("##controls", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
@@ -451,6 +452,9 @@ void ModuleEditor::drawAbout()
         ImGui::BulletText("DirectX-Headers (d3dx12.h)");
         ImGui::BulletText("DirectX Tool Kit (SimpleMath, Keyboard, Mouse, GamePad)");
         ImGui::BulletText("DirectXTex %d", DIRECTX_TEX_VERSION);
+        ImGui::BulletText("ImGuizmo 1.91.3 WIP");
+        ImGui::BulletText("tinygltf 2.8.10");
+        ImGui::BulletText("nlohmann/json 3.10.4");
         ImGui::BulletText("debug_draw (Guilherme Lampert)");
         ImGui::BulletText("WinPixEventRuntime 1.0.240308001");
 
