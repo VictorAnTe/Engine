@@ -7,10 +7,20 @@
 #include "ModuleSampler.h"
 #include "ReadData.h"
 
+#include "ImGuizmo.h"
+
+#include <cmath>
+
 namespace
 {
     constexpr const char* MODEL_FILE = "Assets/Models/Duck/Duck.gltf";
     const float MODEL_SCALE = 0.01f; // Same scale as the root node of the Duck, as node transforms are ignored
+
+    const float TRANSLATION_SPEED = 0.01f;
+    const float ROTATION_SPEED = 1.0f;
+    const float SCALE_SPEED = 0.001f;
+    const float MIN_SCALE = 0.001f;
+    const float MAX_SCALE = 100.0f;
 
     const float AXIS_LENGTH = 1.0f;
     const float AXIS_ARROW_SIZE = 0.1f;
@@ -18,6 +28,13 @@ namespace
     const float AXIS_LABEL_SCALE = 0.7f;
     const Vector3 FOCUS_CENTER = Vector3(0.0f, 0.85f, 0.0f);
     const float FOCUS_RADIUS = 1.3f;
+
+    // Same angle in the range [0, 360)
+    float wrapDegrees(float degrees)
+    {
+        const float wrapped = std::fmod(degrees, 360.0f);
+        return wrapped < 0.0f ? wrapped + 360.0f : wrapped;
+    }
 }
 
 bool ModuleExercise6::init()
@@ -115,7 +132,8 @@ bool ModuleExercise6::loadModel()
         return false;
     }
 
-    model.setModelMatrix(Matrix::CreateScale(MODEL_SCALE));
+    scale = Vector3(MODEL_SCALE);
+    updateModelMatrix();
 
     return true;
 }
@@ -215,6 +233,13 @@ void ModuleExercise6::drawModel(ID3D12GraphicsCommandList* commandList, const Ma
     }
 }
 
+void ModuleExercise6::updateModelMatrix()
+{
+    Matrix matrix;
+    ImGuizmo::RecomposeMatrixFromComponents(&translation.x, &rotation.x, &scale.x, &matrix._11);
+    model.setModelMatrix(matrix);
+}
+
 void ModuleExercise6::drawWindow()
 {
     if (ImGui::Begin("Geometry Viewer"))
@@ -224,8 +249,25 @@ void ModuleExercise6::drawWindow()
         ImGui::Separator();
         ImGui::Checkbox("Show grid", &showGrid);
         ImGui::Checkbox("Show axis", &showAxis);
+
+        ImGui::Separator();
+        ImGui::Text("Model: %s", MODEL_FILE);
+        drawTransformControls();
     }
     ImGui::End();
+}
+
+void ModuleExercise6::drawTransformControls()
+{
+    bool changed = ImGui::DragFloat3("Translation", &translation.x, TRANSLATION_SPEED);
+    changed |= ImGui::DragFloat3("Rotation", &rotation.x, ROTATION_SPEED);
+    changed |= ImGui::DragFloat3("Scale", &scale.x, SCALE_SPEED, MIN_SCALE, MAX_SCALE, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+
+    if (changed)
+    {
+        rotation = Vector3(wrapDegrees(rotation.x), wrapDegrees(rotation.y), wrapDegrees(rotation.z));
+        updateModelMatrix();
+    }
 }
 
 void ModuleExercise6::drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const

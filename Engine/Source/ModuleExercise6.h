@@ -29,7 +29,9 @@ private:
     bool createRootSignature();
     bool createPipelineState();
     void drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const;
+    void updateModelMatrix();
     void drawWindow();
+    void drawTransformControls();
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
     // Private variables
@@ -41,6 +43,10 @@ private:
     ModuleSampler* sampler = nullptr;
 
     Model model;
+    Vector3 translation = Vector3::Zero;
+    Vector3 rotation = Vector3::Zero; // Euler angles in degrees
+    Vector3 scale = Vector3::One;
+
     ComPtr<ID3D12RootSignature> rootSignature;
     ComPtr<ID3D12PipelineState> pipelineState;
 
