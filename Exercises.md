@@ -145,8 +145,8 @@ Load a texture from disk and draw it on a quad, with a camera to inspect it and 
 
 ### How to run
 
-1. Open the solution and press F5. With no **Command Arguments** this scene starts with the editor.
-2. Or set `Exercise5 Editor` as **Command Arguments**.
+1. Open the solution (`Engine/Source/Engine.sln`).
+2. Set `Exercise5 Editor` as **Command Arguments**.
 
 ### Design decisions
 
@@ -201,7 +201,7 @@ Extend the editor camera following the "Game Camera" slides. Specifically:
 
 ### How to run
 
-1. Open the solution and press F5. With no **Command Arguments**, Exercise 5 starts with the editor.
+1. Open the solution and press F5. With no **Command Arguments**, the latest exercise starts with the editor. Set `Exercise5 Editor` to see the camera with the textured quad.
 2. The controls are listed in **Help > Controls**, and the settings are in the **Camera** section of the Configuration window.
 
 ### Design decisions
@@ -225,3 +225,38 @@ Extend the editor camera following the "Game Camera" slides. Specifically:
 - **A Controls window under Help** lists every camera control in a table, so the controls can be checked without the README.
 - **The About window now lists DirectXTex** (version read from `DIRECTX_TEX_VERSION`), **debug_draw** and **DirectX-Headers**, the libraries the code uses since Exercises 4 and 5.
 - **Z-fighting (slide 13) is not addressed.** The usual fix with a float depth buffer is reverse-Z, but it would change every PSO, including the framework's `DebugDrawPass`.
+
+## Exercise 6 goal: geometry loading and basic material
+
+Load the glTF **Duck** and draw it with its base colour texture. This is the "Exercise 5" of the "Geometry Loading and Basic Material" slides, renumbered to follow this repository. Specifically:
+
+- Load glTF files with **tinyGLTF** and read their data through **buffers, buffer views and accessors**.
+- Add **`Model`**, **`Mesh`** and **`BasicMaterial`** classes. Each mesh has a **vertex buffer** and an optional **index buffer**, and each material has a colour and an optional texture.
+- Bind a **null descriptor** when a material has no texture.
+- Send the material data to the pixel shader in a **constant buffer**, bound as a root descriptor.
+- Render counter-clockwise front faces, as glTF defines them.
+- Edit the **model matrix** (translation, rotation and scale) with **ImGui** and **ImGuizmo**.
+
+### How to run
+
+1. Open the solution and press F5. With no **Command Arguments** this scene starts with the editor.
+2. Or set `Exercise6 Editor` as **Command Arguments**.
+3. To load another sample model, change `MODEL_FILE` in `ModuleExercise6.cpp`. The Box models need a `MODEL_SCALE` of 1.
+
+### Design decisions
+
+- **The exercise lives in its own module (`ModuleExercise6`)**, so Exercise 5 stays available. It draws the same grid, axes and labels.
+- **`tiny_gltf.h` is only included through `GltfUtils.h`**, which defines the configuration macros of slide 10. Those macros change the `TinyGLTF` class, so every file must see the same ones. `TINYGLTF_IMPLEMENTATION` is defined only in `GltfUtils.cpp`.
+- **`loadAccessorData` has an extra parameter with the expected component type.** Slide 21 asks for that check, but the signature of slide 22 does not receive the type. It defaults to `FLOAT`, so the vertex attribute calls stay as in the slides, and only the index call passes it.
+- **One `Mesh` per glTF primitive**, as in slide 14. Primitives that are not triangles are skipped with a log message.
+- **`MaterialData` is aligned to 256 bytes.** Slide 39 calls `createDefaultBuffer` with a size of 256, but the structure takes 20 bytes and the function copies the whole size, so it would read out of bounds. With `alignas` the structure really has the size of the constant buffer.
+- **A null SRV is used instead of a 1x1 white texture**, so the shader keeps the `hasColourTex` flag of slide 37. Every descriptor in a bound table is initialized, as resource binding Tier 1 requires.
+- **Primitives without a material use a default one**, white and without texture, as the glTF specification says. It is only created when it is needed.
+- **Root signature:** the MVP as root constants (`b0`), the material constant buffer as a root descriptor (`b1`), one table with the texture SRV (`t0`) and one table with the samplers. The sampler table covers the four samplers, as in slide 49, so it must start at the first one, and the shader always uses `LINEAR_WRAP`.
+- **Node transforms are ignored**, as the slides say. The Duck stores a scale of 0.01 in its root node, so the exercise sets the same scale in the model matrix (`MODEL_SCALE`).
+- **The transform is stored as translation, rotation and scale**, and the matrix is built from them. Reading the angles back from the matrix every frame would lock the Y rotation at 90°, because `DecomposeMatrixToComponents` only returns that angle between -90° and 90°. Angles are kept between 0° and 360°, and the scale is limited because zero hides the model and a negative value flips its faces.
+- **The gizmo is disabled while the camera controls are in use** (`Alt`, right or middle mouse button). ImGuizmo captures the mouse when it is hovered, which would stop the camera in the middle of a movement.
+- **The focus point is constant.** It is the centre of the Duck at its initial scale, taken from the `min` and `max` of its position accessor, so `F` does not follow the model when it is moved.
+- **`Model` is released in `cleanUp()`**, after waiting for the GPU, so its buffers and textures are freed before the device.
+- **Only external `.gltf` files are supported.** `.glb` files and embedded images are not, because tinyGLTF's image loading is disabled and textures are loaded with `createTextureFromFile`.
+- **The sample models come from the Khronos glTF Sample Assets repository**, and their licenses are in the `Licences` folder.
