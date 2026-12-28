@@ -63,12 +63,6 @@ void ModuleExercise5::render()
     }
 
     ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
-    ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
-
-    commandList->Reset(d3d12->getCommandAllocator(), pipelineState.Get());
-
-    CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    commandList->ResourceBarrier(1, &barrier);
 
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = d3d12->getCurrentRTVHandle();
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = d3d12->getDSVHandle();
@@ -91,6 +85,7 @@ void ModuleExercise5::render()
 
     ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->getHeap(), sampler->getHeap() };
 
+    commandList->SetPipelineState(pipelineState.Get());
     commandList->SetGraphicsRootSignature(rootSignature.Get());
     commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
@@ -114,14 +109,6 @@ void ModuleExercise5::render()
     }
 
     debugDraw->record(commandList, width, height, view, proj);
-
-    barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
-    commandList->ResourceBarrier(1, &barrier);
-
-    commandList->Close();
-
-    ID3D12CommandList* commandLists[] = { commandList };
-    d3d12->getCommandQueue()->ExecuteCommandLists(1, commandLists);
 }
 
 bool ModuleExercise5::createVertexBuffer()

@@ -32,12 +32,6 @@ bool ModuleExercise3::init()
 void ModuleExercise3::render()
 {
     ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
-    ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
-
-    commandList->Reset(d3d12->getCommandAllocator(), pipelineState.Get());
-
-    CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    commandList->ResourceBarrier(1, &barrier);
 
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = d3d12->getCurrentRTVHandle();
     commandList->OMSetRenderTargets(1, &rtvHandle, FALSE, nullptr);
@@ -51,20 +45,13 @@ void ModuleExercise3::render()
     D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
     D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
 
+    commandList->SetPipelineState(pipelineState.Get());
     commandList->SetGraphicsRootSignature(rootSignature.Get());
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->DrawInstanced(3, 1, 0, 0);
-
-    barrier = CD3DX12_RESOURCE_BARRIER::Transition(backBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
-    commandList->ResourceBarrier(1, &barrier);
-
-    commandList->Close();
-
-    ID3D12CommandList* commandLists[] = { commandList };
-    d3d12->getCommandQueue()->ExecuteCommandLists(1, commandLists);
 }
 
 bool ModuleExercise3::createVertexBuffer()

@@ -4,7 +4,7 @@
 
 class ModuleD3D12 : public Module
 {
-// Public methods
+    // Public methods
 public:
     ModuleD3D12(HWND hWnd) : hWnd(hWnd) {}
     ~ModuleD3D12() override = default;
@@ -22,7 +22,6 @@ public:
     ID3D12Device5* getDevice() const { return device.Get(); }
     IDXGIAdapter4* getAdapter() const { return adapter.Get(); }
     ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
-    ID3D12CommandAllocator* getCommandAllocator() const { return commandAllocators[currentIndex].Get(); }
     ID3D12CommandQueue* getCommandQueue() const { return commandQueue.Get(); }
     IDXGISwapChain3* getSwapChain() const { return swapChain.Get(); }
 
@@ -31,7 +30,7 @@ public:
     D3D12_CPU_DESCRIPTOR_HANDLE getDSVHandle() const;
     void getWindowSize(unsigned& width, unsigned& height) const;
 
-// Private methods
+    // Private methods
 private:
     bool createFactory();
     bool createAdapter();
@@ -49,7 +48,7 @@ private:
     bool createFence();
     void waitForFence(UINT64 value);
 
-// Private variables
+    // Private variables
 private:
     HWND hWnd = nullptr;
 

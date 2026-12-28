@@ -315,10 +315,24 @@ void ModuleD3D12::preRender()
     currentIndex = swapChain->GetCurrentBackBufferIndex();
     waitForFence(fenceValues[currentIndex]);
     commandAllocators[currentIndex]->Reset();
+
+    // Open the command list of the frame. The other modules only record their commands in render()
+    commandList->Reset(commandAllocators[currentIndex].Get(), nullptr);
+
+    const CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(getCurrentBackBuffer(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    commandList->ResourceBarrier(1, &barrier);
 }
 
 void ModuleD3D12::postRender()
 {
+    const CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(getCurrentBackBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    commandList->ResourceBarrier(1, &barrier);
+
+    commandList->Close();
+
+    ID3D12CommandList* commandLists[] = { commandList.Get() };
+    commandQueue->ExecuteCommandLists(_countof(commandLists), commandLists);
+
     swapChain->Present(1, 0);
 
     commandQueue->Signal(fence.Get(), ++fenceValue);
