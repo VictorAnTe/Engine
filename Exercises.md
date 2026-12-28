@@ -289,3 +289,35 @@ Make the frames of the engine easy to read in **PIX on Windows**. This is the ex
 - **PIX still reports six shaders without symbols.** They belong to `DebugDrawPass` and ImGui, which compile their HLSL from strings at runtime without debug information. They were left as they are because they are framework and library code.
 - **Attaching to a running process is not supported.** It needs `PIXLoadLatestWinPixGpuCapturerLibrary` before any D3D12 call (slide 6), and launching the engine from PIX is enough for this exercise.
 - **There is no Profile configuration.** Slide 22 recommends one for timings, but `Globals.h` sets `USE_PIX` to 0 outside Debug.
+- **`ModuleD3D12` opens and closes the command list of the frame.** `preRender` resets it and moves the back buffer to `RENDER_TARGET`, and `postRender` moves it to `PRESENT`, closes it and executes it. The other modules only record their commands in `render()`, and Exercises 3 to 6 set their PSO with `SetPipelineState` instead of passing it to `Reset`. Before, the exercise and the editor recorded one list each, so the back buffer went to `PRESENT` and straight back to `RENDER_TARGET` between them.
+- **The depth buffer is created with `DENY_SHADER_RESOURCE`**, because no shader reads it. An effect that samples the depth would need to remove the flag.
+
+### Results
+
+Captured in Debug x64 on an integrated Intel GPU, with the Duck scene and the editor open.
+
+**Timing.** The GPU needed about 292 µs for the frame, before the two changes suggested by the warnings. The values are approximate, read from the Timeline:
+
+| Event | Time | Share |
+|---|---|---|
+| ImGui Pass | 171 µs | 59% |
+| ClearRenderTargetView | 46 µs | 16% |
+| Model Render Pass | 33 µs | 11% |
+| ClearDepthStencilView | 20 µs | 7% |
+| DebugDraw Pass | 15 µs | 5% |
+
+The most expensive pass is the **editor**, about five times the cost of the Duck.
+
+**Pixel History.** A pixel of the Duck is written twice: the clear sets the grey background (0.2, 0.2, 0.2) and the draw of the Duck sets the yellow of its texture (1, 0.847, 0).
+
+**Debug Pixel.** The debugger stops in the `return` of `Exercise6PS.hlsl` with `coord = (0.929, 0.541)`, the texture coordinates of that pixel.
+
+**Warnings.** The debug layer reported nothing. The warnings analysis reported five suggestions, and two remain:
+
+| Warning | Result |
+|---|---|
+| Redundant transitions to unused state | Fixed: one command list per frame |
+| Redundant SetPipelineState calls | Gone after the same change |
+| Potential DENY_SHADER_RESOURCE additions | Fixed in the depth buffer |
+| Depth stencil format unused | Not changed: the text PSO of the framework's `DebugDrawPass` declares a depth format with the depth test disabled |
+| Potential clear color optimizations | Not changed: the background colour is a camera setting, and a swap chain cannot be given an optimized clear value |
