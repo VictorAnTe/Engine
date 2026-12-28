@@ -260,3 +260,32 @@ Load the glTF **Duck** and draw it with its base colour texture. This is the "Ex
 - **`Model` is released in `cleanUp()`**, after waiting for the GPU, so its buffers and textures are freed before the device.
 - **Only external `.gltf` files are supported.** `.glb` files and embedded images are not, because tinyGLTF's image loading is disabled and textures are loaded with `createTextureFromFile`.
 - **The sample models come from the Khronos glTF Sample Assets repository**, and their licenses are in the `Licences` folder.
+
+## PIX exercise goal: annotate and debug a frame
+
+Make the frames of the engine easy to read in **PIX on Windows**. This is the exercise of the "Debugging With PIX" slides, and it uses the Duck scene of Exercise 6. Specifically:
+
+- Wrap each **render pass** in `BEGIN_EVENT` / `END_EVENT`, so it appears as a group in the Event List and the Timeline.
+- Give a **debug name** to the resources, the descriptor heaps, the command objects, the root signature and the pipeline state.
+- Compile the shaders with **debug information**, so PIX shows their HLSL source.
+
+### How to run
+
+1. Build the solution in **Debug x64**. The PIX events do not exist in Release.
+2. In PIX, select **Launch Process > Win32** and choose `Engine/Source/build/out/x64/Debug/EngineVAT.exe`.
+3. Set the **Working Directory** to `Engine/Game`. `WinPixEventRuntime.dll` and the assets are loaded from there, so the engine does not start without it.
+4. Leave the arguments empty, set **Capture Type** to **GPU Capture** and launch.
+5. Press `F11` in the engine window, open the capture and press **Start Analysis**, which needs the Windows **developer mode**.
+
+### Design decisions
+
+- **No new exercise module.** The exercise debugs the existing scene, so it only adds events and names to the current code.
+- **Only the model pass needed a new event.** `DebugDrawPass` and `ImGuiPass` already had theirs. The event also covers the root signature, constants and samplers set before the mesh loop of slide 21, because they belong to the pass.
+- **The buffer functions of `ModuleResources` have a mandatory name parameter**, as slide 23 asks, so no buffer can be created without one. `createTextureFromFile` has no extra parameter because it already receives the path, which is the name the slide suggests.
+- **The names of the model buffers come from the glTF file** (`LOD3spShape` and `blinn3-fx` in the Duck), so they work with any model and can be searched in the file. A suffix tells the vertex, index and constant buffers apart. Accented characters would not be displayed correctly, because the conversion to wide characters is only valid for ASCII.
+- **Back buffers are named with their index**, instead of sharing one name as in slide 23. They and the depth buffer are named where they are created, so they keep their names after a resize. The swap chain is a DXGI object and has no `SetName`.
+- **The result of `SetName` is not checked.** A missing debug name should not stop the engine.
+- **Shader debug information is set once in the Debug x64 defaults of `Engine.vcxproj`** (`-Zi` and `-Qembed_debug`, slide 20), so every `.hlsl` file inherits it.
+- **PIX still reports six shaders without symbols.** They belong to `DebugDrawPass` and ImGui, which compile their HLSL from strings at runtime without debug information. They were left as they are because they are framework and library code.
+- **Attaching to a running process is not supported.** It needs `PIXLoadLatestWinPixGpuCapturerLibrary` before any D3D12 call (slide 6), and launching the engine from PIX is enough for this exercise.
+- **There is no Profile configuration.** Slide 22 recommends one for timings, but `Globals.h` sets `USE_PIX` to 0 outside Debug.
