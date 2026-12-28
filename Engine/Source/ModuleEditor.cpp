@@ -436,6 +436,7 @@ void ModuleEditor::drawAbout()
         ImGui::BulletText("Dear ImGui %s (docking branch)", IMGUI_VERSION);
         ImGui::BulletText("DirectX 12 (feature level 12_0, Shader Model 6.5)");
         ImGui::BulletText("DirectX-Headers (d3dx12.h)");
+        ImGui::BulletText("DirectX Shader Compiler (Windows SDK)");
         ImGui::BulletText("DirectX Tool Kit (SimpleMath, Keyboard, Mouse, GamePad)");
         ImGui::BulletText("DirectXTex %d", DIRECTX_TEX_VERSION);
         ImGui::BulletText("ImGuizmo 1.91.3 WIP");
