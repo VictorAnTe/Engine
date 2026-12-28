@@ -16,6 +16,7 @@ bool ModuleSampler::init()
         return false;
     }
 
+    samplerHeap->SetName(L"Sampler Descriptor Heap");
     samplerDescriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
 
     createDefaultSamplers();

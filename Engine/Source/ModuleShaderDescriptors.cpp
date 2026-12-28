@@ -16,6 +16,7 @@ bool ModuleShaderDescriptors::init()
         return false;
     }
 
+    descriptorHeap->SetName(L"Shader Descriptor Heap");
     descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     return true;
