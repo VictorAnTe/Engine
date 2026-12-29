@@ -2,6 +2,7 @@
 #include "ModuleEditor.h"
 #include "ModuleD3D12.h"
 #include "ModuleCamera.h"
+#include "ModuleShaderDescriptors.h"
 #include "Application.h"
 #include "DirectXTex.h"
 #include <shellapi.h>
@@ -10,7 +11,11 @@
 
 bool ModuleEditor::init()
 {
-    imGuiPass = std::make_unique<ImGuiPass>(d3d12->getDevice(), hWnd);
+    // With its own descriptor I avoid ImGuiPass to create and bind another heap
+    const UINT fontDescriptor = shaderDescriptors->allocateDescriptor();
+    imGuiPass = std::make_unique<ImGuiPass>(d3d12->getDevice(), hWnd,
+        shaderDescriptors->getCPUHandle(fontDescriptor),
+        shaderDescriptors->getGPUHandle(fontDescriptor));
 
     LOG("ImGui %s initialized", IMGUI_VERSION);
 

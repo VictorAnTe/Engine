@@ -7,11 +7,14 @@
 
 class ModuleD3D12;
 class ModuleCamera;
+class ModuleShaderDescriptors;
 
 class ModuleEditor : public Module
 {
 public:
-    ModuleEditor(ModuleD3D12* d3d12, ModuleCamera* camera, HWND hWnd) : d3d12(d3d12), camera(camera), hWnd(hWnd) {}
+    ModuleEditor(ModuleD3D12* d3d12, ModuleCamera* camera, ModuleShaderDescriptors* shaderDescriptors, HWND hWnd)
+        : d3d12(d3d12), camera(camera), shaderDescriptors(shaderDescriptors), hWnd(hWnd) {
+    }
     ~ModuleEditor() override = default;
 
     bool init() override;
@@ -37,6 +40,7 @@ private:
 
     ModuleD3D12* d3d12 = nullptr;
     ModuleCamera* camera = nullptr;
+    ModuleShaderDescriptors* shaderDescriptors = nullptr;
     HWND hWnd = nullptr;
 
     std::unique_ptr<ImGuiPass> imGuiPass;
