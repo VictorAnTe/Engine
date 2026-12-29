@@ -321,3 +321,25 @@ The most expensive pass is the **editor**, about five times the cost of the Duck
 | Potential DENY_SHADER_RESOURCE additions | Fixed in the depth buffer |
 | Depth stencil format unused | Not changed: the text PSO of the framework's `DebugDrawPass` declares a depth format with the depth test disabled |
 | Potential clear color optimizations | Not changed: the background colour is a camera setting, and a swap chain cannot be given an optimized clear value |
+
+## Shaders goal: runtime compilation with DXC
+
+The "Shaders (HLSL)" slides are theory and have no exercise. This applies two of their topics to the Duck scene of Exercise 6:
+
+- Shader **entry points** with their own name (slides 33 to 35).
+- **Runtime compilation** with the DXC API (slides 42, 44 and 46), used to reload the shaders without restarting the engine.
+
+### How to run
+
+1. Open the solution and press F5.
+2. Edit and save `Exercise6PS.hlsl` or `Exercise6VS.hlsl`.
+3. Press **Reload shaders** in the **Geometry Viewer** window. The result and the compilation errors are shown in the console.
+
+### Design decisions
+
+- **The engine still starts with the `.cso` files** compiled by Visual Studio. The `.hlsl` sources are only needed to reload.
+- **`compileShader` follows slide 46**, but it checks the result of `Compile` before using it, and it only adds the debug options in Debug, as slide 47 says.
+- **If a shader does not compile, the previous pipeline state is kept**, so a mistake does not stop the engine.
+- **The engine waits for the GPU before replacing the pipeline state**, because the previous frames may still be using it.
+- **`dxcompiler.dll` and `dxil.dll` are copied from the Windows SDK** next to the executable after each build. The engine does not start without `dxcompiler.dll`.
+- **The buffer views of slides 25 to 27 are not implemented**, because no shader uses those buffers yet.
