@@ -6,6 +6,7 @@
 #include "ModuleShaderDescriptors.h"
 #include "ModuleSampler.h"
 #include "ReadData.h"
+#include "ShaderCompiler.h"
 
 #include <cmath>
 
@@ -13,6 +14,10 @@ namespace
 {
     constexpr const char* MODEL_FILE = "Assets/Models/Duck/Duck.gltf";
     const float MODEL_SCALE = 0.01f; // Same scale as the root node of the Duck, as node transforms are ignored
+
+    // HLSL sources, relative to the working directory (Engine/Game). Only used to reload the shaders
+    constexpr const wchar_t* VERTEX_SHADER_FILE = L"../Source/Exercise6VS.hlsl";
+    constexpr const wchar_t* PIXEL_SHADER_FILE = L"../Source/Exercise6PS.hlsl";
 
     const float TRANSLATION_SPEED = 0.01f;
     const float ROTATION_SPEED = 1.0f;
@@ -47,7 +52,10 @@ bool ModuleExercise6::init()
         return false;
     }
 
-    if (!createPipelineState())
+    const auto dataVS = DX::ReadData(L"Exercise6VS.cso");
+    const auto dataPS = DX::ReadData(L"Exercise6PS.cso");
+
+    if (!createPipelineState({ dataVS.data(), dataVS.size() }, { dataPS.data(), dataPS.size() }))
     {
         return false;
     }
@@ -160,11 +168,8 @@ bool ModuleExercise6::createRootSignature()
     return true;
 }
 
-bool ModuleExercise6::createPipelineState()
+bool ModuleExercise6::createPipelineState(const D3D12_SHADER_BYTECODE& vertexShader, const D3D12_SHADER_BYTECODE& pixelShader)
 {
-    auto dataVS = DX::ReadData(L"Exercise6VS.cso");
-    auto dataPS = DX::ReadData(L"Exercise6PS.cso");
-
     const D3D12_INPUT_ELEMENT_DESC inputLayout[] =
     {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -173,8 +178,8 @@ bool ModuleExercise6::createPipelineState()
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
     psoDesc.pRootSignature = rootSignature.Get();
-    psoDesc.VS = { dataVS.data(), dataVS.size() };
-    psoDesc.PS = { dataPS.data(), dataPS.size() };
+    psoDesc.VS = vertexShader;
+    psoDesc.PS = pixelShader;
     psoDesc.InputLayout = { inputLayout, _countof(inputLayout) };
     psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
     psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -187,14 +192,38 @@ bool ModuleExercise6::createPipelineState()
     psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
     psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
 
-    if (FAILED(d3d12->getDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pipelineState))))
+    // Keep the current pipeline state if the new one cannot be created
+    ComPtr<ID3D12PipelineState> newPipelineState;
+    if (FAILED(d3d12->getDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&newPipelineState))))
     {
         return false;
     }
 
-    pipelineState->SetName(L"Exercise6 Pipeline State");
+    newPipelineState->SetName(L"Exercise6 Pipeline State");
+    pipelineState = newPipelineState;
 
     return true;
+}
+
+bool ModuleExercise6::reloadShaders()
+{
+    ComPtr<IDxcBlob> codeVS;
+    if (!compileShader(VERTEX_SHADER_FILE, L"exercise6VS", L"vs_6_5", codeVS))
+    {
+        return false;
+    }
+
+    ComPtr<IDxcBlob> codePS;
+    if (!compileShader(PIXEL_SHADER_FILE, L"exercise6PS", L"ps_6_5", codePS))
+    {
+        return false;
+    }
+
+    // The previous frames may still be using the current pipeline state
+    d3d12->waitForGPU();
+
+    return createPipelineState({ codeVS->GetBufferPointer(), codeVS->GetBufferSize() },
+        { codePS->GetBufferPointer(), codePS->GetBufferSize() });
 }
 
 void ModuleExercise6::drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const
@@ -253,6 +282,13 @@ void ModuleExercise6::drawWindow()
         ImGui::Separator();
         ImGui::Text("Model: %s", MODEL_FILE);
         drawTransformControls();
+
+        ImGui::Separator();
+        if (ImGui::Button("Reload shaders"))
+        {
+            const bool reloaded = reloadShaders();
+            LOG("%s", reloaded ? "Shaders reloaded" : "Error reloading shaders, the previous ones are kept");
+        }
     }
     ImGui::End();
 }

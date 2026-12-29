@@ -29,7 +29,8 @@ public:
 private:
     bool loadModel();
     bool createRootSignature();
-    bool createPipelineState();
+    bool createPipelineState(const D3D12_SHADER_BYTECODE& vertexShader, const D3D12_SHADER_BYTECODE& pixelShader);
+    bool reloadShaders();
     void drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const;
     void updateModelMatrix();
     void drawWindow();
