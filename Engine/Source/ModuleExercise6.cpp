@@ -95,9 +95,6 @@ void ModuleExercise6::render()
     D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
     D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
 
-    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->getHeap(), sampler->getHeap() };
-
-    commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
 

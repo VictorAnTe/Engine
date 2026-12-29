@@ -1,6 +1,7 @@
 #include "Globals.h"
 #include "ModuleShaderDescriptors.h"
 #include "ModuleD3D12.h"
+#include "ModuleSampler.h"
 
 bool ModuleShaderDescriptors::init()
 {
@@ -20,6 +21,13 @@ bool ModuleShaderDescriptors::init()
     descriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     return true;
+}
+
+void ModuleShaderDescriptors::preRender()
+{
+    // Bind both heaps in the same call because each call replaces the heaps of the previous one
+    ID3D12DescriptorHeap* descriptorHeaps[] = { descriptorHeap.Get(), sampler->getHeap() };
+    d3d12->getCommandList()->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
 }
 
 UINT ModuleShaderDescriptors::createSRV(ID3D12Resource* resource)

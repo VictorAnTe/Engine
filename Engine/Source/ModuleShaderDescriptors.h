@@ -3,16 +3,19 @@
 #include "Module.h"
 
 class ModuleD3D12;
+class ModuleSampler;
 
 class ModuleShaderDescriptors : public Module
 {
     // Public methods
 public:
-    ModuleShaderDescriptors(ModuleD3D12* d3d12) : d3d12(d3d12) {}
+    ModuleShaderDescriptors(ModuleD3D12* d3d12, ModuleSampler* sampler) : d3d12(d3d12), sampler(sampler) {}
     ~ModuleShaderDescriptors() override = default;
 
     bool init() override;
     bool cleanUp() override;
+
+    void preRender() override;
 
     UINT createSRV(ID3D12Resource* resource);
     UINT createNullTexture2DSRV();
@@ -28,6 +31,7 @@ private:
     enum { MAX_DESCRIPTORS = 256 };
 
     ModuleD3D12* d3d12 = nullptr;
+    ModuleSampler* sampler = nullptr;
 
     ComPtr<ID3D12DescriptorHeap> descriptorHeap;
     UINT descriptorSize = 0;

@@ -29,11 +29,11 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     ModuleCamera* camera = new ModuleCamera(d3d12);
     modules.push_back(camera);
 
-    ModuleShaderDescriptors* shaderDescriptors = new ModuleShaderDescriptors(d3d12);
-    modules.push_back(shaderDescriptors);
-
     ModuleSampler* sampler = new ModuleSampler(d3d12);
     modules.push_back(sampler);
+
+    ModuleShaderDescriptors* shaderDescriptors = new ModuleShaderDescriptors(d3d12, sampler);
+    modules.push_back(shaderDescriptors);
 
     bool editor = false;
 
