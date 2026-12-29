@@ -154,7 +154,7 @@ Load a texture from disk and draw it on a quad, with a camera to inspect it and 
 - **`createTextureFromFile` lives in `ModuleResources`**, next to the buffer helpers, and reuses their command list, allocator and GPU wait. It follows the slides' steps: load, generate mipmaps, create the texture in `COPY_DEST`, create the staging buffer, `UpdateSubresources`, transition to `PIXEL_SHADER_RESOURCE`, execute and wait. COM is already initialized in `Engine.cpp`, so no extra `CoInitializeEx` is needed for WIC.
 - **`ModuleShaderDescriptors` owns the single shader-visible CBV/SRV/UAV heap** (256 descriptors) and hands out slots with a linear allocator. Descriptors are allocated once in `init()` and never reset, because the texture SRV must live as long as the texture.
 - **`ModuleSampler` owns a shader-visible sampler heap** with the four samplers the assignment asks for. The exercise only changes the GPU handle of the sampler table to switch between them.
-- **Root signature:** the MVP as 16 root constants for the vertex shader (`b0`), one descriptor table with the SRV (`t0`) and one descriptor table with the sampler (`s0`) for the pixel shader. Both heaps are bound every frame with `SetDescriptorHeaps` before the tables.
+- **Root signature:** the MVP as 16 root constants for the vertex shader (`b0`), one descriptor table with the SRV (`t0`) and one descriptor table with the sampler (`s0`) for the pixel shader. Both heaps are bound at the start of the frame by `ModuleShaderDescriptors` (see the DirectX 12 interfaces section).
 - **`ModuleCamera` stores a pivot, a distance, a yaw and a pitch**, and computes the position from them. This keeps every control simple: free look rotates around the camera position, orbit rotates around the pivot, zoom changes the distance and focus moves the pivot to the geometry's center and sets the distance from its radius. The pitch is clamped just below 90° so `CreateLookAt` never gets a view direction parallel to the up vector.
 - **The camera, the descriptor heap and the sampler heap are engine modules**, always registered after `ModuleResources`, so later exercises can reuse them. Exercise 4 keeps its fixed camera.
 - **The ImGui window is drawn in `render()`.** The editor starts the ImGui frame in `preRender()` and records it in its own `render()`, and it is the last module, so the exercise's `render()` runs in between. The window is skipped when there is no ImGui context (no `Editor` argument).
@@ -179,7 +179,7 @@ Add an in-engine editor built with Dear ImGui, following the "Editor Toolset" sl
 
 ### Design decisions
 
-- **ImGui is set up through the framework's `ImGuiPass`**, which already creates the descriptor heap, the context, the backends and the font, and shuts everything down in its destructor.
+- **ImGui is set up through the framework's `ImGuiPass`**, which already creates the context, the backends and the font, and shuts everything down in its destructor. Its font descriptor comes from `ModuleShaderDescriptors` (see the DirectX 12 interfaces section).
 - **`ModuleEditor` is registered after the argument loop**, so it is always the last module: its `render()` draws on top of the exercise and its `cleanUp()` runs before the one in `ModuleD3D12`.
 - **`Present` moved from the exercises to `ModuleD3D12::postRender()`.** The editor has to draw after the exercise and before the frame is presented. Presenting once per frame in the infrastructure module also means that running several exercises together no longer presents twice.
 - **The dockspace covers the main viewport with `PassthruCentralNode`**, so the central area stays transparent and the scene remains visible. The menu bar is submitted before the dockspace so docked panels never cover it. `imgui.ini`, where ImGui saves the window layout, is ignored by Git.
@@ -343,3 +343,54 @@ The "Shaders (HLSL)" slides are theory and have no exercise. This applies two of
 - **The engine waits for the GPU before replacing the pipeline state**, because the previous frames may still be using it.
 - **`dxcompiler.dll` and `dxil.dll` are copied from the Windows SDK** next to the executable after each build. The engine does not start without `dxcompiler.dll`.
 - **The buffer views of slides 25 to 27 are not implemented**, because no shader uses those buffers yet.
+
+## DirectX 12 interfaces goal: one descriptor heap per frame
+
+The "DirectX 12 Interfaces Recap" slides review the command objects, the pipeline state, the root signature and the descriptor heaps. Their only practice is to inspect a draw in PIX. Comparing them with the engine showed that slide 10 was not followed: the frame bound **two CBV/SRV/UAV heaps**, one for the scene and another one for ImGui. Specifically:
+
+- Bind the **descriptor heaps once per frame**, for all the modules.
+- Move the **ImGui font descriptor** to the shared heap.
+- Inspect the **root arguments** and the **descriptor heaps** of the Duck draw in PIX (slide 12).
+
+### How to run
+
+1. Build the solution in **Debug x64** and take a **GPU Capture**, as explained in the PIX section.
+2. In the **Events** list, turn off the `!G` filter and search for `SetDescriptorHeaps`. There is only one call, at the start of the frame.
+3. Select the `DrawIndexedInstanced` of the **Model Render Pass** and open the **Pipeline** tab to see its root arguments.
+
+### Design decisions
+
+- **`ModuleShaderDescriptors::preRender` binds the two heaps**, right after `ModuleD3D12` opens the command list. Exercises 5 and 6 no longer call `SetDescriptorHeaps`, and new modules only have to set their tables.
+- **Both heaps go in the same call**, because each `SetDescriptorHeaps` replaces the heaps of the previous one. Slide 10 only binds one heap because it uses a static sampler. For this reason `ModuleShaderDescriptors` receives `ModuleSampler`, which is now created first.
+- **`ImGuiPass` was not modified.** It only creates and binds its own heap when it receives no descriptor, so `ModuleEditor` allocates one and passes it to the constructor.
+- **The sampler table is kept** instead of the static sampler of slides 8 and 10, because the geometry loading exercise asks for a table with the four samplers.
+- **The frame is still recorded in one thread.** Slide 2 mentions one command list per thread, but there are too few draws to need it.
+
+### Root arguments of the Duck draw
+
+The root signature of Exercise 6 uses 20 of the 64 DWORDs available:
+
+| Parameter | Register | Type | Size | Value |
+|---|---|---|---|---|
+| 0 | `b0` | Root constants | 16 DWORDs | MVP matrix |
+| 1 | `b1` | Root CBV | 2 DWORDs | Address of `blinn3-fx Constant Buffer` |
+| 2 | `t0` | Descriptor table | 1 DWORD | Slot 0 of `Shader Descriptor Heap` |
+| 3 | `s0` | Descriptor table | 1 DWORD | Slot 0 of `Sampler Descriptor Heap` (`LINEAR_WRAP`) |
+
+`Shader Descriptor Heap` has three descriptors in use: the texture of the Duck (0), the debug draw glyphs (1) and the ImGui font (2).
+
+### Results
+
+Captured in Debug x64 on an integrated Intel GPU with the **Stable power** option, with the Duck scene and the editor open. The times of the passes are approximate, read from the Timeline:
+
+| | Before | After |
+|---|---|---|
+| `SetDescriptorHeaps` calls | 2 | 1 |
+| Frame | 149 µs | 133 µs |
+| ImGui Pass | 62 µs | 51 µs |
+| ClearRenderTargetView | 40 µs | 38 µs |
+| ClearDepthStencilView | 17 µs | 14 µs |
+| Model Render Pass | 20 µs | 21 µs |
+| DebugDraw Pass | 10 µs | 8 µs |
+
+The **ImGui pass is about 11 µs faster**, and almost all of the difference is in its first draw, the one that followed the heap change (from 23 to 12 µs). This agrees with the documentation of `SetDescriptorHeaps`, which warns that changing heaps can flush the pipeline on some hardware. The passes that did not change also vary between 1 and 3 µs, so not all of the 16 µs of the frame come from this change. There is only one capture of each version, so the values aren't 100% true and should do more testing on this times with more captures.
