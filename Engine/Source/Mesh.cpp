@@ -45,6 +45,13 @@ bool Mesh::loadVertices(const tinygltf::Model& model, const tinygltf::Primitive&
     loadAccessorData(vertexData + offsetof(Vertex, texCoord0), sizeof(Vector2), sizeof(Vertex),
         numVertices, model, primitive.attributes, "TEXCOORD_0");
 
+    // NORMAL is optional: the lighting needs it
+    if (!loadAccessorData(vertexData + offsetof(Vertex, normal), sizeof(Vector3), sizeof(Vertex),
+        numVertices, model, primitive.attributes, "NORMAL"))
+    {
+        LOG("Mesh %ls has no valid normals, so it cannot be lit", name.c_str());
+    }
+
     vertexBuffer = resources->createDefaultBuffer(vertices.data(), numVertices * sizeof(Vertex), name + L" Vertex Buffer");
     if (!vertexBuffer)
     {
