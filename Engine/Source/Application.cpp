@@ -3,6 +3,7 @@
 #include "ModuleInput.h"
 #include "ModuleD3D12.h"
 #include "ModuleResources.h"
+#include "ModuleRingBuffer.h"
 #include "ModuleEditor.h"
 #include "ModuleCamera.h"
 #include "ModuleShaderDescriptors.h"
@@ -25,6 +26,9 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     ModuleResources* resources = new ModuleResources(d3d12);
     modules.push_back(resources);
+
+    ModuleRingBuffer* ringBuffer = new ModuleRingBuffer(d3d12);
+    modules.push_back(ringBuffer);
 
     ModuleCamera* camera = new ModuleCamera(d3d12);
     modules.push_back(camera);
