@@ -25,6 +25,7 @@ public:
     ID3D12CommandQueue* getCommandQueue() const { return commandQueue.Get(); }
     IDXGISwapChain3* getSwapChain() const { return swapChain.Get(); }
 
+    unsigned getCurrentBackBufferIndex() const { return currentIndex; }
     ID3D12Resource* getCurrentBackBuffer() const;
     D3D12_CPU_DESCRIPTOR_HANDLE getCurrentRTVHandle() const;
     D3D12_CPU_DESCRIPTOR_HANDLE getDSVHandle() const;

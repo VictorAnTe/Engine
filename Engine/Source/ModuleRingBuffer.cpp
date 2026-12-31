@@ -51,6 +51,76 @@ bool ModuleRingBuffer::mapBuffer()
     return true;
 }
 
+void ModuleRingBuffer::preRender()
+{
+    // ModuleD3D12::preRender has already waited for the last frame that used this back buffer
+    size_t& frameMemory = frameAllocatedMemory[d3d12->getCurrentBackBufferIndex()];
+
+    tail = (tail + frameMemory) % TOTAL_SIZE;
+    totalAllocatedMemory -= frameMemory;
+    frameMemory = 0;
+}
+
+bool ModuleRingBuffer::allocBuffer(size_t size, void*& cpuData, D3D12_GPU_VIRTUAL_ADDRESS& gpuAddress)
+{
+    const size_t alignedSize = alignUp(size, D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
+
+    if (!findFreeMemory(alignedSize))
+    {
+        LOG("Ring buffer out of memory: %zu bytes requested, %zu of %zu in use", alignedSize, totalAllocatedMemory, TOTAL_SIZE);
+        return false;
+    }
+
+    cpuData = mappedData + head;
+    gpuAddress = buffer->GetGPUVirtualAddress() + head;
+
+    trackMemory(alignedSize);
+    head = (head + alignedSize) % TOTAL_SIZE;
+
+    return true;
+}
+
+// Leaves head at the start of a free block of the given size
+bool ModuleRingBuffer::findFreeMemory(size_t size)
+{
+    if (tail > head)
+    {
+        return size <= tail - head;
+    }
+
+    if (tail < head)
+    {
+        if (size <= TOTAL_SIZE - head)
+        {
+            return true;
+        }
+
+        // Discard the end of the buffer, counting it as memory of this frame so it is reclaimed, and retry from the start
+        trackMemory(TOTAL_SIZE - head);
+        head = 0;
+
+        return findFreeMemory(size);
+    }
+
+    // When Tail == head the buffer is either full or empty
+    if (totalAllocatedMemory == TOTAL_SIZE)
+    {
+        return false;
+    }
+
+    // If we arrive here everything is free. Tail has to move with head, or the memory before it would look like the only free one
+    head = 0;
+    tail = 0;
+
+    return size <= TOTAL_SIZE;
+}
+
+void ModuleRingBuffer::trackMemory(size_t size)
+{
+    frameAllocatedMemory[d3d12->getCurrentBackBufferIndex()] += size;
+    totalAllocatedMemory += size;
+}
+
 bool ModuleRingBuffer::cleanUp()
 {
     if (buffer)
