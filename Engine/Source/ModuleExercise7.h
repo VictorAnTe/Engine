@@ -2,6 +2,7 @@
 
 #include "Module.h"
 #include "DebugDrawPass.h"
+#include "Model.h"
 
 class ModuleD3D12;
 class ModuleResources;
@@ -12,6 +13,27 @@ class ModuleSampler;
 
 class ModuleExercise7 : public Module
 {
+    // Private types
+private:
+    struct PerInstance
+    {
+        Matrix modelMat;
+        Matrix normalMat;
+        PhongMaterialData material;
+    };
+
+    struct PerFrame
+    {
+        Vector3 L = Vector3::UnitX;
+        float pad0;
+        Vector3 Lc = Vector3::One;
+        float pad1;
+        Vector3 Ac = Vector3::Zero;
+        float pad2;
+        Vector3 viewPos = Vector3::Zero;
+        float pad3;
+    };
+
     // Public methods
 public:
     ModuleExercise7(ModuleD3D12* d3d12, ModuleResources* resources, ModuleRingBuffer* ringBuffer, ModuleCamera* camera, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* sampler)
@@ -25,8 +47,12 @@ public:
 
     // Private methods
 private:
+    bool loadModel();
     bool createRootSignature();
     bool createPipelineState(const D3D12_SHADER_BYTECODE& vertexShader, const D3D12_SHADER_BYTECODE& pixelShader);
+    bool bindPerFrame(ID3D12GraphicsCommandList* commandList) const;
+    bool bindPerInstance(ID3D12GraphicsCommandList* commandList, const BasicMaterial& material) const;
+    void drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const;
     void drawWindow();
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
@@ -38,6 +64,9 @@ private:
     ModuleCamera* camera = nullptr;
     ModuleShaderDescriptors* shaderDescriptors = nullptr;
     ModuleSampler* sampler = nullptr;
+
+    Model model;
+    PerFrame perFrame;
 
     ComPtr<ID3D12RootSignature> rootSignature;
     ComPtr<ID3D12PipelineState> pipelineState;

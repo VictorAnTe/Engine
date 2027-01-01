@@ -2,6 +2,7 @@
 #include "ModuleExercise7.h"
 #include "Application.h"
 #include "ModuleD3D12.h"
+#include "ModuleRingBuffer.h"
 #include "ModuleCamera.h"
 #include "ModuleShaderDescriptors.h"
 #include "ModuleSampler.h"
@@ -9,6 +10,12 @@
 
 namespace
 {
+    constexpr const char* MODEL_FILE = "Assets/Models/Duck/Duck.gltf";
+    const float MODEL_SCALE = 0.01f; // Same scale as the root node of the Duck, as node transforms are ignored
+
+    const Vector3 LIGHT_DIRECTION = Vector3(-0.7f, -0.14f, -0.7f);
+    const Vector3 AMBIENT_COLOUR = Vector3(0.1f);
+
     const float AXIS_LENGTH = 1.0f;
     const float AXIS_ARROW_SIZE = 0.1f;
     const float AXIS_LABEL_DISTANCE = 1.15f;
@@ -19,6 +26,11 @@ namespace
 
 bool ModuleExercise7::init()
 {
+    if (!loadModel())
+    {
+        return false;
+    }
+
     if (!createRootSignature())
     {
         return false;
@@ -31,6 +43,9 @@ bool ModuleExercise7::init()
     {
         return false;
     }
+
+    perFrame.L = LIGHT_DIRECTION;
+    perFrame.Ac = AMBIENT_COLOUR;
 
     camera->setFocus(FOCUS_CENTER, FOCUS_RADIUS);
 
@@ -70,6 +85,8 @@ void ModuleExercise7::render()
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
 
+    drawModel(commandList, view * proj);
+
     if (showGrid)
     {
         dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
@@ -82,6 +99,18 @@ void ModuleExercise7::render()
     }
 
     debugDraw->record(commandList, width, height, view, proj);
+}
+
+bool ModuleExercise7::loadModel()
+{
+    if (!model.load(MODEL_FILE, resources, shaderDescriptors))
+    {
+        return false;
+    }
+
+    model.setModelMatrix(Matrix::CreateScale(MODEL_SCALE));
+
+    return true;
 }
 
 bool ModuleExercise7::createRootSignature()
@@ -156,6 +185,88 @@ bool ModuleExercise7::createPipelineState(const D3D12_SHADER_BYTECODE& vertexSha
     return true;
 }
 
+bool ModuleExercise7::bindPerFrame(ID3D12GraphicsCommandList* commandList) const
+{
+    PerFrame data = perFrame;
+    data.L.Normalize();
+    data.viewPos = camera->getPosition();
+
+    void* cpuData = nullptr;
+    D3D12_GPU_VIRTUAL_ADDRESS gpuAddress = 0;
+    if (!ringBuffer->allocBuffer(sizeof(PerFrame), cpuData, gpuAddress))
+    {
+        return false;
+    }
+
+    memcpy(cpuData, &data, sizeof(PerFrame));
+    commandList->SetGraphicsRootConstantBufferView(2, gpuAddress);
+
+    return true;
+}
+
+bool ModuleExercise7::bindPerInstance(ID3D12GraphicsCommandList* commandList, const BasicMaterial& material) const
+{
+    const Matrix& modelMatrix = model.getModelMatrix();
+
+    PerInstance data;
+    data.modelMat = modelMatrix.Transpose();
+    data.normalMat = modelMatrix.Invert(); // Transpose of the normal matrix, which is the inverse transpose of the model matrix
+    data.material = material.getPhongMaterial();
+
+    void* cpuData = nullptr;
+    D3D12_GPU_VIRTUAL_ADDRESS gpuAddress = 0;
+    if (!ringBuffer->allocBuffer(sizeof(PerInstance), cpuData, gpuAddress))
+    {
+        return false;
+    }
+
+    memcpy(cpuData, &data, sizeof(PerInstance));
+    commandList->SetGraphicsRootConstantBufferView(1, gpuAddress);
+
+    return true;
+}
+
+void ModuleExercise7::drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const
+{
+    const Matrix mvp = (model.getModelMatrix() * viewProj).Transpose();
+
+    BEGIN_EVENT(commandList, "Model Render Pass");
+
+    commandList->SetPipelineState(pipelineState.Get());
+    commandList->SetGraphicsRootSignature(rootSignature.Get());
+    commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
+    commandList->SetGraphicsRootDescriptorTable(4, sampler->getGPUHandle(ModuleSampler::LINEAR_WRAP));
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    if (bindPerFrame(commandList))
+    {
+        for (const Mesh& mesh : model.getMeshes())
+        {
+            const BasicMaterial& material = model.getMaterial(mesh);
+
+            if (!bindPerInstance(commandList, material))
+            {
+                break;
+            }
+
+            commandList->SetGraphicsRootDescriptorTable(3, shaderDescriptors->getGPUHandle(material.getColourTexSRV()));
+            commandList->IASetVertexBuffers(0, 1, &mesh.getVertexBufferView());
+
+            if (mesh.hasIndices())
+            {
+                commandList->IASetIndexBuffer(&mesh.getIndexBufferView());
+                commandList->DrawIndexedInstanced(mesh.getNumIndices(), 1, 0, 0, 0);
+            }
+            else
+            {
+                commandList->DrawInstanced(mesh.getNumVertices(), 1, 0, 0);
+            }
+        }
+    }
+
+    END_EVENT(commandList);
+}
+
 void ModuleExercise7::drawWindow()
 {
     if (ImGui::Begin("Geometry Viewer Options"))
@@ -206,6 +317,7 @@ bool ModuleExercise7::cleanUp()
     debugDraw.reset();
     pipelineState.Reset();
     rootSignature.Reset();
+    model = Model(); // Release the GPU resources before the device
 
     return true;
 }
