@@ -15,6 +15,7 @@
 #include "ModuleExercise4.h"
 #include "ModuleExercise5.h"
 #include "ModuleExercise6.h"
+#include "ModuleExercise7.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -72,6 +73,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
         if (wcscmp(argv[i], L"Exercise6") == 0)
         {
             modules.push_back(new ModuleExercise6(d3d12, resources, camera, shaderDescriptors, sampler));
+        }
+        if (wcscmp(argv[i], L"Exercise7") == 0)
+        {
+            modules.push_back(new ModuleExercise7(d3d12, resources, ringBuffer, camera, shaderDescriptors, sampler));
         }
         if (wcscmp(argv[i], L"Editor") == 0)
         {

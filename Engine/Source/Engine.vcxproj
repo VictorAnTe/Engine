@@ -211,6 +211,7 @@
     <ClInclude Include="ModuleExercise4.h" />
     <ClInclude Include="ModuleExercise5.h" />
     <ClInclude Include="ModuleExercise6.h" />
+    <ClInclude Include="ModuleExercise7.h" />
     <ClInclude Include="ModuleInput.h" />
     <ClInclude Include="ModuleResources.h" />
     <ClInclude Include="ModuleRingBuffer.h" />
@@ -318,6 +319,7 @@
     <ClCompile Include="ModuleExercise4.cpp" />
     <ClCompile Include="ModuleExercise5.cpp" />
     <ClCompile Include="ModuleExercise6.cpp" />
+    <ClCompile Include="ModuleExercise7.cpp" />
     <ClCompile Include="ModuleInput.cpp" />
     <ClCompile Include="ModuleResources.cpp" />
     <ClCompile Include="ModuleRingBuffer.cpp" />
