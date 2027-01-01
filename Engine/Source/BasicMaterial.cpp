@@ -6,6 +6,11 @@
 
 namespace
 {
+    // glTF has no Phong attributes, so every material starts with these values
+    const float DEFAULT_KD = 0.85f;
+    const float DEFAULT_KS = 0.35f;
+    const float DEFAULT_SHININESS = 32.0f;
+
     // Aligned to 256 bytes because createDefaultBuffer reads the whole constant buffer size from this structure
     struct alignas(D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT) MaterialData
     {
@@ -27,6 +32,12 @@ bool BasicMaterial::load(const tinygltf::Model& model, const tinygltf::PbrMetall
 
     // Without a texture, bind a null descriptor instead
     colourTexSRV = colourTex ? shaderDescriptors->createSRV(colourTex.Get()) : shaderDescriptors->createNullTexture2DSRV();
+
+    phongMaterial.diffuseColour = colour;
+    phongMaterial.Kd = DEFAULT_KD;
+    phongMaterial.Ks = DEFAULT_KS;
+    phongMaterial.shininess = DEFAULT_SHININESS;
+    phongMaterial.hasDiffuseTex = colourTex ? TRUE : FALSE;
 
     return createMaterialBuffer(name, resources);
 }
