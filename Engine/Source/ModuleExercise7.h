@@ -25,6 +25,8 @@ public:
 
     // Private methods
 private:
+    bool createRootSignature();
+    bool createPipelineState(const D3D12_SHADER_BYTECODE& vertexShader, const D3D12_SHADER_BYTECODE& pixelShader);
     void drawWindow();
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
@@ -36,6 +38,9 @@ private:
     ModuleCamera* camera = nullptr;
     ModuleShaderDescriptors* shaderDescriptors = nullptr;
     ModuleSampler* sampler = nullptr;
+
+    ComPtr<ID3D12RootSignature> rootSignature;
+    ComPtr<ID3D12PipelineState> pipelineState;
 
     std::unique_ptr<DebugDrawPass> debugDraw;
 

@@ -4,6 +4,8 @@
 #include "ModuleD3D12.h"
 #include "ModuleCamera.h"
 #include "ModuleShaderDescriptors.h"
+#include "ModuleSampler.h"
+#include "ReadData.h"
 
 namespace
 {
@@ -17,6 +19,19 @@ namespace
 
 bool ModuleExercise7::init()
 {
+    if (!createRootSignature())
+    {
+        return false;
+    }
+
+    const auto dataVS = DX::ReadData(L"Exercise7VS.cso");
+    const auto dataPS = DX::ReadData(L"Exercise7PS.cso");
+
+    if (!createPipelineState({ dataVS.data(), dataVS.size() }, { dataPS.data(), dataPS.size() }))
+    {
+        return false;
+    }
+
     camera->setFocus(FOCUS_CENTER, FOCUS_RADIUS);
 
     const UINT textDescriptor = shaderDescriptors->allocateDescriptor();
@@ -69,6 +84,78 @@ void ModuleExercise7::render()
     debugDraw->record(commandList, width, height, view, proj);
 }
 
+bool ModuleExercise7::createRootSignature()
+{
+    CD3DX12_ROOT_PARAMETER rootParameters[5] = {};
+    CD3DX12_DESCRIPTOR_RANGE tableRanges;
+    CD3DX12_DESCRIPTOR_RANGE sampRange;
+
+    tableRanges.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
+    sampRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, ModuleSampler::COUNT, 0);
+
+    rootParameters[0].InitAsConstants((sizeof(Matrix) / sizeof(UINT32)), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+    rootParameters[1].InitAsConstantBufferView(1, 0, D3D12_SHADER_VISIBILITY_ALL);
+    rootParameters[2].InitAsConstantBufferView(2, 0, D3D12_SHADER_VISIBILITY_ALL);
+    rootParameters[3].InitAsDescriptorTable(1, &tableRanges, D3D12_SHADER_VISIBILITY_PIXEL);
+    rootParameters[4].InitAsDescriptorTable(1, &sampRange, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
+    rootSignatureDesc.Init(_countof(rootParameters), rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+
+    ComPtr<ID3DBlob> blob;
+    if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
+    {
+        return false;
+    }
+
+    if (FAILED(d3d12->getDevice()->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature))))
+    {
+        return false;
+    }
+
+    rootSignature->SetName(L"Exercise7 Root Signature");
+
+    return true;
+}
+
+bool ModuleExercise7::createPipelineState(const D3D12_SHADER_BYTECODE& vertexShader, const D3D12_SHADER_BYTECODE& pixelShader)
+{
+    const D3D12_INPUT_ELEMENT_DESC inputLayout[] =
+    {
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+        { "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+    };
+
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
+    psoDesc.pRootSignature = rootSignature.Get();
+    psoDesc.VS = vertexShader;
+    psoDesc.PS = pixelShader;
+    psoDesc.InputLayout = { inputLayout, _countof(inputLayout) };
+    psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+    psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+    psoDesc.NumRenderTargets = 1;
+    psoDesc.SampleDesc = { 1, 0 };
+    psoDesc.SampleMask = 0xffffffff;
+    psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+    psoDesc.RasterizerState.FrontCounterClockwise = TRUE; // glTF front faces are counter-clockwise
+    psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+    psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+
+    // Keep the current pipeline state if the new one cannot be created
+    ComPtr<ID3D12PipelineState> newPipelineState;
+    if (FAILED(d3d12->getDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&newPipelineState))))
+    {
+        return false;
+    }
+
+    newPipelineState->SetName(L"Exercise7 Pipeline State");
+    pipelineState = newPipelineState;
+
+    return true;
+}
+
 void ModuleExercise7::drawWindow()
 {
     if (ImGui::Begin("Geometry Viewer Options"))
@@ -111,12 +198,14 @@ void ModuleExercise7::drawAxisLabels(const Matrix& viewProj, unsigned width, uns
 
 bool ModuleExercise7::cleanUp()
 {
-    if (debugDraw)
+    if (debugDraw || pipelineState || rootSignature)
     {
         d3d12->waitForGPU();
     }
 
     debugDraw.reset();
+    pipelineState.Reset();
+    rootSignature.Reset();
 
     return true;
 }
