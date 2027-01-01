@@ -8,6 +8,8 @@
 #include "ModuleSampler.h"
 #include "ReadData.h"
 
+#include <cmath>
+
 namespace
 {
     constexpr const char* MODEL_FILE = "Assets/Models/Duck/Duck.gltf";
@@ -16,12 +18,25 @@ namespace
     const Vector3 LIGHT_DIRECTION = Vector3(-0.7f, -0.14f, -0.7f);
     const Vector3 AMBIENT_COLOUR = Vector3(0.1f);
 
+    const float TRANSLATION_SPEED = 0.01f;
+    const float ROTATION_SPEED = 1.0f;
+    const float SCALE_SPEED = 0.001f;
+    const float MIN_SCALE = 0.001f;
+    const float MAX_SCALE = 100.0f;
+
     const float AXIS_LENGTH = 1.0f;
     const float AXIS_ARROW_SIZE = 0.1f;
     const float AXIS_LABEL_DISTANCE = 1.15f;
     const float AXIS_LABEL_SCALE = 0.7f;
     const Vector3 FOCUS_CENTER = Vector3(0.0f, 0.85f, 0.0f);
     const float FOCUS_RADIUS = 1.3f;
+
+    // Same angle in the range [0, 360)
+    float wrapDegrees(float degrees)
+    {
+        const float wrapped = std::fmod(degrees, 360.0f);
+        return wrapped < 0.0f ? wrapped + 360.0f : wrapped;
+    }
 }
 
 bool ModuleExercise7::init()
@@ -85,6 +100,11 @@ void ModuleExercise7::render()
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
 
+    if (showGizmo && ImGui::GetCurrentContext())
+    {
+        drawGizmo(view, proj, width, height);
+    }
+
     drawModel(commandList, view * proj);
 
     if (showGrid)
@@ -108,7 +128,8 @@ bool ModuleExercise7::loadModel()
         return false;
     }
 
-    model.setModelMatrix(Matrix::CreateScale(MODEL_SCALE));
+    scale = Vector3(MODEL_SCALE);
+    updateModelMatrix();
 
     return true;
 }
@@ -267,6 +288,15 @@ void ModuleExercise7::drawModel(ID3D12GraphicsCommandList* commandList, const Ma
     END_EVENT(commandList);
 }
 
+void ModuleExercise7::updateModelMatrix()
+{
+    rotation = Vector3(wrapDegrees(rotation.x), wrapDegrees(rotation.y), wrapDegrees(rotation.z));
+
+    Matrix matrix;
+    ImGuizmo::RecomposeMatrixFromComponents(&translation.x, &rotation.x, &scale.x, &matrix._11);
+    model.setModelMatrix(matrix);
+}
+
 void ModuleExercise7::drawWindow()
 {
     if (ImGui::Begin("Geometry Viewer Options"))
@@ -276,8 +306,75 @@ void ModuleExercise7::drawWindow()
         ImGui::Separator();
         ImGui::Checkbox("Show grid", &showGrid);
         ImGui::Checkbox("Show axis", &showAxis);
+        ImGui::Checkbox("Show gizmo", &showGizmo);
+
+        ImGui::Separator();
+        ImGui::Text("Model: %s", MODEL_FILE);
+        drawTransformControls();
     }
     ImGui::End();
+}
+
+void ModuleExercise7::drawTransformControls()
+{
+    bool changed = ImGui::DragFloat3("Translation", &translation.x, TRANSLATION_SPEED);
+    changed |= ImGui::DragFloat3("Rotation", &rotation.x, ROTATION_SPEED);
+    changed |= ImGui::DragFloat3("Scale", &scale.x, SCALE_SPEED, MIN_SCALE, MAX_SCALE, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+
+    if (changed)
+    {
+        updateModelMatrix();
+    }
+
+    if (ImGui::RadioButton("Translate", gizmoOperation == ImGuizmo::TRANSLATE))
+    {
+        gizmoOperation = ImGuizmo::TRANSLATE;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE))
+    {
+        gizmoOperation = ImGuizmo::ROTATE;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Scale##gizmo", gizmoOperation == ImGuizmo::SCALE))
+    {
+        gizmoOperation = ImGuizmo::SCALE;
+    }
+}
+
+void ModuleExercise7::drawGizmo(const Matrix& view, const Matrix& proj, unsigned width, unsigned height)
+{
+    // The gizmo captures the mouse when hovered, so disable it while the camera controls are in use
+    const ImGuiIO& io = ImGui::GetIO();
+    const bool cameraInUse = io.KeyAlt || io.MouseDown[ImGuiMouseButton_Right] || io.MouseDown[ImGuiMouseButton_Middle];
+
+    ImGuizmo::BeginFrame();
+    ImGuizmo::Enable(ImGuizmo::IsUsing() || !cameraInUse);
+    ImGuizmo::SetRect(0.0f, 0.0f, float(width), float(height));
+
+    Matrix matrix = model.getModelMatrix();
+    if (ImGuizmo::Manipulate(&view._11, &proj._11, gizmoOperation, ImGuizmo::WORLD, &matrix._11))
+    {
+        Vector3 newTranslation, newRotation, newScale;
+        ImGuizmo::DecomposeMatrixToComponents(&matrix._11, &newTranslation.x, &newRotation.x, &newScale.x);
+
+        // Update only the edited component, so the others keep the values shown in the window
+        if (gizmoOperation == ImGuizmo::TRANSLATE)
+        {
+            translation = newTranslation;
+        }
+        else if (gizmoOperation == ImGuizmo::ROTATE)
+        {
+            rotation = newRotation;
+        }
+        else
+        {
+            scale = newScale;
+            scale.Clamp(Vector3(MIN_SCALE), Vector3(MAX_SCALE));
+        }
+
+        updateModelMatrix();
+    }
 }
 
 void ModuleExercise7::drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const
