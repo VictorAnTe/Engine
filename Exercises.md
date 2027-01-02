@@ -239,8 +239,8 @@ Load the glTF **Duck** and draw it with its base colour texture. This is the "Ex
 
 ### How to run
 
-1. Open the solution and press F5. With no **Command Arguments** this scene starts with the editor.
-2. Or set `Exercise6 Editor` as **Command Arguments**.
+1. Open the solution and set `Exercise6 Editor` as **Command Arguments**.
+2. Press F5.
 3. To load another sample model, change `MODEL_FILE` in `ModuleExercise6.cpp`. The Box models need a `MODEL_SCALE` of 1.
 
 ### Design decisions
@@ -274,7 +274,7 @@ Make the frames of the engine easy to read in **PIX on Windows**. This is the ex
 1. Build the solution in **Debug x64**. The PIX events do not exist in Release.
 2. In PIX, select **Launch Process > Win32** and choose `Engine/Source/build/out/x64/Debug/EngineVAT.exe`.
 3. Set the **Working Directory** to `Engine/Game`. `WinPixEventRuntime.dll` and the assets are loaded from there, so the engine does not start without it.
-4. Leave the arguments empty, set **Capture Type** to **GPU Capture** and launch.
+4. Set `Exercise6 Editor` as arguments, set **Capture Type** to **GPU Capture** and launch.
 5. Press `F11` in the engine window, open the capture and press **Start Analysis**, which needs the Windows **developer mode**.
 
 ### Design decisions
@@ -331,7 +331,7 @@ The "Shaders (HLSL)" slides are theory and have no exercise. This applies two of
 
 ### How to run
 
-1. Open the solution and press F5.
+1. Open the solution, set `Exercise6 Editor` as **Command Arguments** and press F5.
 2. Edit and save `Exercise6PS.hlsl` or `Exercise6VS.hlsl`.
 3. Press **Reload shaders** in the **Geometry Viewer** window. The result and the compilation errors are shown in the console.
 
@@ -394,3 +394,37 @@ Captured in Debug x64 on an integrated Intel GPU with the **Stable power** optio
 | DebugDraw Pass | 10 µs | 8 µs |
 
 The **ImGui pass is about 11 µs faster**, and almost all of the difference is in its first draw, the one that followed the heap change (from 23 to 12 µs). This agrees with the documentation of `SetDescriptorHeaps`, which warns that changing heaps can flush the pipeline on some hardware. The passes that did not change also vary between 1 and 3 µs, so not all of the 16 µs of the frame come from this change. There is only one capture of each version, so the values aren't 100% true and should do more testing on this times with more captures.
+
+## Exercise 7 goal: Phong shading
+
+Light the **Duck** with a directional light and the **Phong** model, with every parameter editable at runtime. This is the "Exercise 6" of the "Shading" slides, renumbered to follow this repository. Specifically:
+
+- Evaluate the **ambient, diffuse and specular** terms per fragment, in world space.
+- Add the **vertex normals** to the vertex buffer and transform them with the **normal matrix**.
+- Add the Phong attributes (`Kd`, `Ks` and `shininess`) to the **material**.
+- Add a **ring buffer** (`ModuleRingBuffer`) for the constants that change every frame.
+- Send the constants in two root descriptors: **`PerInstance`** (matrices and material) and **`PerFrame`** (light and camera position).
+- Edit the light and the material with **ImGui**.
+
+### How to run
+
+1. Open the solution and press F5. With no **Command Arguments** this scene starts with the editor.
+2. Or set `Exercise7 Editor` as **Command Arguments**.
+3. Press `F` to focus the Duck, and use the **Light** and **Material** sections of the **Geometry Viewer Options** window.
+4. To change the shaders, edit and save `Exercise7PS.hlsl` or `Exercise7VS.hlsl` and press **Reload shaders**.
+
+### Design decisions
+
+- **The exercise lives in its own module (`ModuleExercise7`)**, so Exercise 6 stays available. The grid, axes, gizmo, transform controls and shader reloading are the same.
+- **`BasicMaterial` was extended** instead of adding another class, because slide 36 asks to update the existing material. It keeps the constant buffer that Exercise 6 uses, and the Phong data is copied to the ring buffer every frame.
+- **The initial values are the ones in the picture of slide 2**, including `Kd = 0.85` and `Ks = 0.35`. Their sum is greater than 1, which slide 14 recommends to avoid, so it is not enforced in the window.
+- **Root signature:** the MVP as root constants (`b0`), `PerInstance` (`b1`) and `PerFrame` (`b2`) as root descriptors, one table with the texture SRV (`t0`) and one with the samplers (`s0`). It uses 22 of the 64 DWORDs. With the three matrices as root constants, they alone would take 48.
+- **The normal matrix is uploaded without transposing it.** It is the inverse transpose of the model matrix, and HLSL expects transposed matrices, so the two transposes cancel out and only the inverse is left.
+- **The pixel shader is not in the slides**, which only give the equation. The specular term is skipped when the surface faces away from the light (slide 16), and the base of `pow` is clamped to zero (slide 12).
+- **The light direction is normalized on the CPU every frame**, on the copy sent to the shader. The **Normalize** button of slide 2 only updates the values shown in the window.
+- **`shininess` starts at 1**, because `pow(0, 0)` is not well defined in HLSL.
+- **Ring buffer: the tail also returns to 0 when everything is free.** Slide 29 only says to allocate from 0. If only the head moved, the memory before the old tail would look like the only free one.
+- **Ring buffer: the memory discarded at the end counts as memory of the frame**, as in slide 29, so it is reclaimed with the rest. When there is no space left, `allocBuffer` returns `false`, a message is logged and the mesh is not drawn.
+- **Ring buffer: memory is reclaimed in `preRender`**, after `ModuleD3D12` has waited for the last frame that used the same back buffer. `cleanUp()` waits for the GPU too, because modules are cleaned in reverse order and the buffer is released before the wait of `ModuleD3D12`.
+- **Models without normals are still loaded**, with a message in the console, because `NORMAL` is optional in glTF.
+- **The light is part of `PerFrame`** instead of a structured buffer, because there is only one.
