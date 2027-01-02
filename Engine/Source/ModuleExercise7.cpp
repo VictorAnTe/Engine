@@ -29,6 +29,10 @@ namespace
     const float MIN_SCALE = 0.001f;
     const float MAX_SCALE = 100.0f;
     const float LIGHT_DIRECTION_SPEED = 0.01f;
+    const float REFLECTANCE_SPEED = 0.005f;
+    const float SHININESS_SPEED = 0.5f;
+    const float MIN_SHININESS = 1.0f; // pow(0, 0) is not well defined in HLSL
+    const float MAX_SHININESS = 256.0f;
 
     const float AXIS_LENGTH = 1.0f;
     const float AXIS_ARROW_SIZE = 0.1f;
@@ -339,6 +343,7 @@ void ModuleExercise7::drawWindow()
         ImGui::Text("Model: %s", MODEL_FILE);
         drawTransformControls();
         drawLightControls();
+        drawMaterialControls();
 
         ImGui::Separator();
         if (ImGui::Button("Reload shaders"))
@@ -390,6 +395,38 @@ void ModuleExercise7::drawLightControls()
 
         ImGui::ColorEdit3("Light Colour", &perFrame.Lc.x);
         ImGui::ColorEdit3("Ambient Colour", &perFrame.Ac.x);
+    }
+}
+
+void ModuleExercise7::drawMaterialControls()
+{
+    for (BasicMaterial& material : model.getMaterials())
+    {
+        ImGui::PushID(&material); // Materials can share the same name
+
+        char header[128];
+        snprintf(header, sizeof(header), "Material %ls", material.getName().c_str());
+
+        if (ImGui::CollapsingHeader(header, ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            PhongMaterialData phong = material.getPhongMaterial();
+            bool useTexture = phong.hasDiffuseTex;
+
+            ImGui::ColorEdit3("Diffuse Colour", &phong.diffuseColour.x);
+
+            ImGui::BeginDisabled(!material.hasColourTex());
+            ImGui::Checkbox("Use Texture", &useTexture);
+            ImGui::EndDisabled();
+
+            ImGui::DragFloat("Kd", &phong.Kd, REFLECTANCE_SPEED, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragFloat("Ks", &phong.Ks, REFLECTANCE_SPEED, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragFloat("shininess", &phong.shininess, SHININESS_SPEED, MIN_SHININESS, MAX_SHININESS, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+
+            phong.hasDiffuseTex = useTexture ? TRUE : FALSE;
+            material.setPhongMaterial(phong);
+        }
+
+        ImGui::PopID();
     }
 }
 

@@ -27,6 +27,8 @@ public:
 
     D3D12_GPU_VIRTUAL_ADDRESS getMaterialBufferAddress() const { return materialBuffer->GetGPUVirtualAddress(); }
     UINT getColourTexSRV() const { return colourTexSRV; }
+    bool hasColourTex() const { return colourTex != nullptr; }
+    const std::wstring& getName() const { return name; }
 
     const PhongMaterialData& getPhongMaterial() const { return phongMaterial; }
     void setPhongMaterial(const PhongMaterialData& data) { phongMaterial = data; }
@@ -38,6 +40,7 @@ private:
 
     // Private variables
 private:
+    std::wstring name;
     Vector4 colour = Vector4::One;
     ComPtr<ID3D12Resource> colourTex;
     UINT colourTexSRV = 0;

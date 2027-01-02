@@ -60,6 +60,7 @@ private:
     void drawWindow();
     void drawTransformControls();
     void drawLightControls();
+    void drawMaterialControls();
     void drawGizmo(const Matrix& view, const Matrix& proj, unsigned width, unsigned height);
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 

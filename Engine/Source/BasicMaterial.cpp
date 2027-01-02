@@ -22,6 +22,7 @@ namespace
 bool BasicMaterial::load(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material, const char* basePath,
     const std::wstring& name, ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors)
 {
+    this->name = name;
     colour = Vector4(float(material.baseColorFactor[0]), float(material.baseColorFactor[1]),
         float(material.baseColorFactor[2]), float(material.baseColorFactor[3]));
 

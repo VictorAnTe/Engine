@@ -15,6 +15,7 @@ public:
 
     const Matrix& getModelMatrix() const { return modelMatrix; }
     const std::vector<Mesh>& getMeshes() const { return meshes; }
+    std::vector<BasicMaterial>& getMaterials() { return materials; }
     const BasicMaterial& getMaterial(const Mesh& mesh) const;
 
     // Private methods
