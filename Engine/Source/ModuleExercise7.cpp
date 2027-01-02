@@ -7,6 +7,7 @@
 #include "ModuleShaderDescriptors.h"
 #include "ModuleSampler.h"
 #include "ReadData.h"
+#include "ShaderCompiler.h"
 
 #include <cmath>
 
@@ -14,6 +15,10 @@ namespace
 {
     constexpr const char* MODEL_FILE = "Assets/Models/Duck/Duck.gltf";
     const float MODEL_SCALE = 0.01f; // Same scale as the root node of the Duck, as node transforms are ignored
+
+    // HLSL sources, relative to the working directory (Engine/Game). Only used to reload the shaders
+    constexpr const wchar_t* VERTEX_SHADER_FILE = L"../Source/Exercise7VS.hlsl";
+    constexpr const wchar_t* PIXEL_SHADER_FILE = L"../Source/Exercise7PS.hlsl";
 
     const Vector3 LIGHT_DIRECTION = Vector3(-0.7f, -0.14f, -0.7f);
     const Vector3 AMBIENT_COLOUR = Vector3(0.1f);
@@ -206,6 +211,27 @@ bool ModuleExercise7::createPipelineState(const D3D12_SHADER_BYTECODE& vertexSha
     return true;
 }
 
+bool ModuleExercise7::reloadShaders()
+{
+    ComPtr<IDxcBlob> codeVS;
+    if (!compileShader(VERTEX_SHADER_FILE, L"exercise7VS", L"vs_6_5", codeVS))
+    {
+        return false;
+    }
+
+    ComPtr<IDxcBlob> codePS;
+    if (!compileShader(PIXEL_SHADER_FILE, L"exercise7PS", L"ps_6_5", codePS))
+    {
+        return false;
+    }
+
+    // The previous frames may still be using the current pipeline state
+    d3d12->waitForGPU();
+
+    return createPipelineState({ codeVS->GetBufferPointer(), codeVS->GetBufferSize() },
+        { codePS->GetBufferPointer(), codePS->GetBufferSize() });
+}
+
 bool ModuleExercise7::bindPerFrame(ID3D12GraphicsCommandList* commandList) const
 {
     PerFrame data = perFrame;
@@ -311,6 +337,13 @@ void ModuleExercise7::drawWindow()
         ImGui::Separator();
         ImGui::Text("Model: %s", MODEL_FILE);
         drawTransformControls();
+
+        ImGui::Separator();
+        if (ImGui::Button("Reload shaders"))
+        {
+            const bool reloaded = reloadShaders();
+            LOG("%s", reloaded ? "Shaders reloaded" : "Error reloading shaders, the previous ones are kept");
+        }
     }
     ImGui::End();
 }

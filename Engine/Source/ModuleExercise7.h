@@ -52,6 +52,7 @@ private:
     bool loadModel();
     bool createRootSignature();
     bool createPipelineState(const D3D12_SHADER_BYTECODE& vertexShader, const D3D12_SHADER_BYTECODE& pixelShader);
+    bool reloadShaders();
     bool bindPerFrame(ID3D12GraphicsCommandList* commandList) const;
     bool bindPerInstance(ID3D12GraphicsCommandList* commandList, const BasicMaterial& material) const;
     void drawModel(ID3D12GraphicsCommandList* commandList, const Matrix& viewProj) const;
