@@ -28,6 +28,7 @@ namespace
     const float SCALE_SPEED = 0.001f;
     const float MIN_SCALE = 0.001f;
     const float MAX_SCALE = 100.0f;
+    const float LIGHT_DIRECTION_SPEED = 0.01f;
 
     const float AXIS_LENGTH = 1.0f;
     const float AXIS_ARROW_SIZE = 0.1f;
@@ -337,6 +338,7 @@ void ModuleExercise7::drawWindow()
         ImGui::Separator();
         ImGui::Text("Model: %s", MODEL_FILE);
         drawTransformControls();
+        drawLightControls();
 
         ImGui::Separator();
         if (ImGui::Button("Reload shaders"))
@@ -372,6 +374,22 @@ void ModuleExercise7::drawTransformControls()
     if (ImGui::RadioButton("Scale##gizmo", gizmoOperation == ImGuizmo::SCALE))
     {
         gizmoOperation = ImGuizmo::SCALE;
+    }
+}
+
+void ModuleExercise7::drawLightControls()
+{
+    if (ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        ImGui::DragFloat3("Light Direction", &perFrame.L.x, LIGHT_DIRECTION_SPEED, -1.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SameLine();
+        if (ImGui::Button("Normalize"))
+        {
+            perFrame.L.Normalize();
+        }
+
+        ImGui::ColorEdit3("Light Colour", &perFrame.Lc.x);
+        ImGui::ColorEdit3("Ambient Colour", &perFrame.Ac.x);
     }
 }
 

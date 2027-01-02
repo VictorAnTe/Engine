@@ -59,6 +59,7 @@ private:
     void updateModelMatrix();
     void drawWindow();
     void drawTransformControls();
+    void drawLightControls();
     void drawGizmo(const Matrix& view, const Matrix& proj, unsigned width, unsigned height);
     void drawAxisLabels(const Matrix& viewProj, unsigned width, unsigned height) const;
 
